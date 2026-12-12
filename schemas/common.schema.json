@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/common.schema.json",
+  "title": "Common definitions",
+  "$defs": {
+    "Meta": {
+      "type": "object",
+      "required": ["tenant_id", "run_id", "config_hash", "created_at", "schema_version"],
+      "properties": {
+        "tenant_id": {"type": "string", "pattern": "^acc_[A-Za-z0-9_-]+$"},
+        "run_id": {"type": "string"},
+        "config_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "created_at": {"type": "string", "format": "date-time"},
+        "schema_version": {"type": "integer", "minimum": 1},
+        "made_by": {"$ref": "#/$defs/MadeBy"}
+      }
+    },
+    "MadeBy": {
+      "type": "object",
+      "description": "Which strategy/prompt/model produced this record. Empty for rule-only or human output.",
+      "properties": {
+        "strategy": {"type": "string", "description": "id@version, e.g. ensemble_pairwise@1"},
+        "prompts": {"type": "array", "items": {"type": "string"}, "description": "stage/name@version"},
+        "models": {"type": "array", "items": {"type": "string"}},
+        "fallback_used": {"type": "boolean", "default": false},
+        "usd": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "Platform": {"enum": ["yt_long", "yt_short", "ig_reel"]},
+    "Estimate": {
+      "type": "object",
+      "description": "A probability with a range. Always an estimate, never a measurement.",
+      "required": ["p", "low", "high", "basis"],
+      "properties": {
+        "p": {"type": "number", "minimum": 0, "maximum": 1},
+        "low": {"type": "number", "minimum": 0, "maximum": 1},
+        "high": {"type": "number", "minimum": 0, "maximum": 1},
+        "basis": {"type": "array", "items": {"enum": ["base_rate", "ai_evidence", "test_evidence"]}}
+      },
+      "additionalProperties": false
+    },
+    "MetricDefinition": {
+      "type": "string",
+      "description": "Versioned metric name, e.g. yt.engaged_views.v1, ig.views.v1",
+      "pattern": "^(yt|ig)\\.[a-z_]+\\.v[0-9]+$"
+    },
+    "StageStatus": {"enum": ["ok", "degraded", "failed"]}
+  }
+}

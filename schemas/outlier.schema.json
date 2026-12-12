@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/outlier.schema.json",
+  "title": "Outlier (S2/S3 output) and its failed twins",
+  "type": "object",
+  "required": ["meta", "source_platform", "video_id", "channel_id", "views", "channel_median", "multiple", "metric_definition", "data_class", "fetched_at", "expires_at"],
+  "properties": {
+    "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+    "source_platform": {"$ref": "common.schema.json#/$defs/Platform"},
+    "video_id": {"type": "string"},
+    "channel_id": {"type": "string"},
+    "title": {"type": "string"},
+    "published_at": {"type": "string", "format": "date-time"},
+    "duration_s": {"type": "number", "minimum": 0},
+    "views": {"type": "integer", "minimum": 0},
+    "channel_median": {"type": "number", "minimum": 0},
+    "multiple": {"type": "number", "minimum": 0, "description": "views / channel_median"},
+    "metric_definition": {"$ref": "common.schema.json#/$defs/MetricDefinition"},
+    "role": {"enum": ["outlier", "twin"], "default": "outlier"},
+    "twin_of": {"type": ["string", "null"], "description": "video_id of the outlier this flop is a twin of"},
+    "twin_ids": {"type": "array", "items": {"type": "string"}},
+    "possibly_paid": {"type": "boolean", "default": false},
+    "data_class": {"enum": ["authorized", "non_authorized"], "description": "Drives retention rules (docs/08)"},
+    "fetched_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time", "description": "non_authorized: fetched_at + 30 days max"},
+    "dna": {
+      "type": "object",
+      "properties": {
+        "concept_motif": {"type": "string"},
+        "title_pattern": {"type": "string"},
+        "cover_composition": {"type": "string"},
+        "first_line": {"type": "string"},
+        "story_shape": {"type": "string"},
+        "length_band": {"type": "string"},
+        "ending": {"type": "string"},
+        "emotion": {"type": "string"},
+        "send_reason": {"type": "string"},
+        "why_beat_channel": {"type": "string"},
+        "diff_vs_twins": {"type": "string"},
+        "family_id": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

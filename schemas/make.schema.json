@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/make.schema.json",
+  "title": "MAKE-phase records (S9-S15)",
+  "$defs": {
+    "PackageVariant": {
+      "type": "object",
+      "required": ["meta", "variant_id", "idea_id", "platform", "title"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "variant_id": {"type": "string"},
+        "idea_id": {"type": "string"},
+        "platform": {"$ref": "common.schema.json#/$defs/Platform"},
+        "title": {"type": "string"},
+        "cover_brief": {"type": "string"},
+        "image_ref": {"type": ["string", "null"], "description": "path/URI of generated image; null when no image provider"},
+        "judge_results": {"type": "object", "additionalProperties": {"type": "number"}},
+        "glance_pass": {"type": ["boolean", "null"]},
+        "test_results": {"type": "array", "items": {"$ref": "#/$defs/TestResult"}},
+        "rank": {"type": ["integer", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "TestResult": {
+      "type": "object",
+      "required": ["method", "variant_id", "metric", "value"],
+      "properties": {
+        "method": {"enum": ["ig_trial_reel", "paid_micro_test", "yt_test_compare"]},
+        "variant_id": {"type": "string"},
+        "metric": {"type": "string"},
+        "value": {"type": "number"},
+        "n": {"type": ["integer", "null"]},
+        "usd": {"type": ["number", "null"]},
+        "at": {"type": "string", "format": "date-time"}
+      },
+      "additionalProperties": false
+    },
+    "ScriptVersion": {
+      "type": "object",
+      "required": ["meta", "script_id", "idea_id", "framework", "text"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "script_id": {"type": "string"},
+        "idea_id": {"type": "string"},
+        "framework": {"type": "string"},
+        "platform": {"$ref": "common.schema.json#/$defs/Platform"},
+        "text": {"type": "string"},
+        "beats": {"type": "array", "items": {"type": "object", "properties": {"t_s": {"type": "number"}, "line": {"type": "string"}, "visual": {"type": "string"}}, "additionalProperties": false}},
+        "hook_variants": {"type": "array", "items": {"type": "string"}},
+        "score_card": {
+          "type": "object",
+          "properties": {
+            "total": {"type": "number", "minimum": 0, "maximum": 100},
+            "idea_score": {"type": "number", "minimum": 0, "maximum": 14},
+            "lenses": {"type": "object", "additionalProperties": {"type": "number"}},
+            "faults": {"type": "array", "items": {"type": "string"}},
+            "fact_checks": {"type": "array", "items": {"type": "string"}}
+          },
+          "additionalProperties": false
+        },
+        "rewrite_of": {"type": ["string", "null"]},
+        "rank": {"type": ["integer", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "CutReview": {
+      "type": "object",
+      "required": ["meta", "render_ref", "checks"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "render_ref": {"type": "string"},
+        "checks": {"type": "object", "additionalProperties": {"type": "object", "properties": {"pass": {"type": "boolean"}, "notes": {"type": "string"}, "at_s": {"type": "array", "items": {"type": "number"}}}, "additionalProperties": false}},
+        "predicted_drops": {"type": "array", "items": {"type": "object", "properties": {"t_s": {"type": "number"}, "reason": {"type": "string"}}, "additionalProperties": false}}
+      },
+      "additionalProperties": false
+    }
+  }
+}

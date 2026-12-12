@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/learn.schema.json",
+  "title": "SHIP + LEARN records (S16-S19), labels and run records",
+  "$defs": {
+    "Baseline": {
+      "type": "object",
+      "required": ["meta", "account_id", "platform", "median", "floor", "window_posts", "metric_definition", "frozen"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "account_id": {"type": "string"},
+        "platform": {"$ref": "common.schema.json#/$defs/Platform"},
+        "median": {"type": "number", "minimum": 0},
+        "floor": {"type": "number", "minimum": 0},
+        "window_posts": {"type": "integer", "minimum": 1},
+        "window_end": {"type": "string", "format": "date-time"},
+        "metric_definition": {"$ref": "common.schema.json#/$defs/MetricDefinition"},
+        "frozen": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "PublishEvent": {
+      "type": "object",
+      "required": ["meta", "post_id", "platform", "idea_id", "prediction", "published_at"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "post_id": {"type": "string"},
+        "platform": {"$ref": "common.schema.json#/$defs/Platform"},
+        "idea_id": {"type": "string"},
+        "variant_id": {"type": ["string", "null"]},
+        "script_id": {"type": ["string", "null"]},
+        "prediction": {"$ref": "common.schema.json#/$defs/Estimate"},
+        "hypothesis": {"type": "string"},
+        "experiment": {"type": "object"},
+        "published_at": {"type": "string", "format": "date-time"}
+      },
+      "additionalProperties": false
+    },
+    "FlightSnapshot": {
+      "type": "object",
+      "required": ["meta", "post_id", "at", "metrics", "metric_definition_version"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "post_id": {"type": "string"},
+        "at": {"enum": ["1h", "24h", "72h", "7d", "14d"]},
+        "metrics": {"type": "object", "additionalProperties": {"type": ["number", "null"]}},
+        "metric_definition_version": {"type": "string"},
+        "missing": {"type": "array", "items": {"type": "string"}, "description": "metrics the API did not return"}
+      },
+      "additionalProperties": false
+    },
+    "Postmortem": {
+      "type": "object",
+      "required": ["meta", "post_id", "label", "multiple_vs_frozen"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "post_id": {"type": "string"},
+        "label": {"enum": ["hit", "not_hit"]},
+        "multiple_vs_frozen": {"type": "number", "minimum": 0},
+        "diagnosis": {"type": "string"},
+        "rule_matched": {"type": ["string", "null"]},
+        "actions": {"type": "array", "items": {"type": "string"}},
+        "updates_applied": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "Label": {
+      "type": "object",
+      "required": ["meta", "kind", "subject_id", "value", "by"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "kind": {"enum": ["pick", "rescue", "reject", "pairwise_pref", "verdict", "cause"]},
+        "subject_id": {"type": "string"},
+        "other_id": {"type": ["string", "null"]},
+        "value": {"type": ["string", "number", "boolean"]},
+        "reason": {"type": "string"},
+        "by": {"type": "string", "description": "user id or 'system'"}
+      },
+      "additionalProperties": false
+    },
+    "RunRecord": {
+      "type": "object",
+      "required": ["meta", "resolved_config", "stages", "usd_total"],
+      "properties": {
+        "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+        "resolved_config": {"type": "object"},
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["stage", "status"],
+            "properties": {
+              "stage": {"type": "string"},
+              "status": {"$ref": "common.schema.json#/$defs/StageStatus"},
+              "reasons": {"type": "array", "items": {"type": "string"}},
+              "seconds": {"type": "number"},
+              "usd": {"type": "number"},
+              "model_calls": {"type": "array", "items": {
+                "type": "object",
+                "properties": {
+                  "role": {"type": "string"}, "model": {"type": "string"}, "prompt": {"type": "string"},
+                  "input_tokens": {"type": "integer"}, "output_tokens": {"type": "integer"},
+                  "cache_read_tokens": {"type": "integer"}, "cache_write_tokens": {"type": "integer"},
+                  "usd": {"type": "number"}, "stop_reason": {"type": "string"},
+                  "served_by_fallback": {"type": "boolean"}, "batched": {"type": "boolean"}, "cached_response": {"type": "boolean"}
+                },
+                "additionalProperties": false
+              }}
+            },
+            "additionalProperties": false
+          }
+        },
+        "usd_total": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "BenchmarkItem": {
+      "type": "object",
+      "required": ["benchmark", "item_id", "split", "variants", "truth"],
+      "properties": {
+        "benchmark": {"enum": ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]},
+        "test_set_version": {"type": ["string", "null"]},
+        "item_id": {"type": "string"},
+        "split": {"enum": ["open", "locked"]},
+        "variants": {"type": "object", "description": "what the judge may see per input variant (title, title_thumb, transcript, all); never views/likes"},
+        "truth": {"description": "ground truth from the real world, e.g. which of a pair is the outlier"},
+        "published_after_cutoff": {"type": ["boolean", "null"]},
+        "recognition_probe": {"enum": ["passed", "known", "not_run"]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,128 @@
+# Virality Engine — default config (profile: paddy-default, v1)
+# Every value is a starting point. Practitioner numbers are self-reported hypotheses
+# (docs/02-evidence.md §B); the lab moves them. Unknown keys fail validation.
+
+config_version: paddy-default-v1
+platforms: [yt_long, yt_short, ig_reel]
+
+baseline:
+  outlier_multiple: 3.0            # hit = >= this x format median (Paddy: 3-4x)
+  median_window_posts: 30          # posts per platform-format used for the median
+  freeze_baseline_on_join: true    # success measured against the pre-join period
+  yt_short_views_metric: engaged_views   # one definition across YouTube's counting changes
+  floor_metric: p10_views          # Paddy's "floor"
+
+brief:
+  required_fields: [goal, audience, language, platforms, resources]
+  channel_age_thresholds: {new_below: 5, established_above: 10}
+
+research:
+  lookback_years: 2
+  channels: {niche: 12, adjacent: 6, masters: 3}
+  outliers_per_channel: 5
+  failed_twins_per_outlier: 2
+  twin_similarity_min: 0.75        # embedding cosine for "same topic"
+  sources: [yt_data_api, ig_business_discovery]   # + outlier_tool_adapter when licensed
+  flag_paid_views: true            # IG view_count includes paid views
+
+ideas:
+  total_generated: 300
+  pools: 6
+  personas: [skeptical_strategist, niche_superfan, casual_scroller, documentary_producer, comedian, data_journalist]
+  step_by_step_reasoning: true
+  models: [ideas_primary]          # add ideas_secondary (another family) when configured
+  generators: {remake: 1.0, adapt: 1.0, recombine: 1.0, raise_ceiling: 1.0, crossover: 0.5}
+  must_cite_outlier: true          # experiments exempt
+  mix_by_channel_age:
+    new:         {internal: 0.0, external: 1.0, experiment: 0.0}
+    early:       {internal: 0.3, external: 0.6, experiment: 0.1}
+    established: {internal: 0.4, external: 0.4, experiment: 0.2}
+
+dedupe:
+  similarity_max: 0.86
+  saturation_check: true
+
+kill:
+  audience_overlap_min: 0.80       # below -> experiment slot or killed
+  gates:
+    logline_one_line: hard
+    glance_one_second: hard
+    thumbnailable: hard
+    new_viewer_ok: hard
+    promise_deliverable: hard
+    feasible_with_resources: hard
+    not_saturated: soft
+    not_known_trivia: soft
+  soft_penalty: 0.15
+  survivors: 30
+
+ranking:
+  strategy: ensemble_pairwise@1
+  judges: 3
+  swap_order: true                 # position-bias control
+  rubric_shuffles: 2
+  hypothesis_first: true           # lab option; effect unverified
+  stacker_weights: {pairwise: 0.4, dna_similarity: 0.3, base_rate: 0.3}
+  sampler: thompson
+  slate: {ideas: 5, show_killed: true, diversity_floor: 1_per_family}
+
+packaging:
+  titles: 12
+  covers_generated: 8
+  show: 3
+  judge: vision_ensemble@1
+  image_provider: null             # owner decision (docs/10)
+
+pretest:
+  enabled: false
+  methods: [ig_trial_reel, paid_micro_test]
+  budget_per_idea_usd: 20
+  allocation: llm_prior_bandit@1
+
+scripts:
+  frameworks: [outlier_mirror, man_in_hole, hook_ending_first, challenge_stakes]
+  show: 3
+  judge: viral_score_blind@2
+  ship_bar: 65
+  idea_min: 8                      # of 14
+  max_rewrites: 2
+  critic_panel: [core, casual, new, sound_off]   # fault-finders, not forecasters
+
+cut_review:
+  enabled: true
+  frames_per_second: 2
+  checks: [first_3s_sound_off, captions_readable, safe_zones, slow_spots, promise_paid]
+
+flight:
+  snapshots: [1h, 24h, 72h, 7d, 14d]
+  act_only_vs_prediction: true
+
+learn:
+  prior: hierarchical_beta
+  prior_strength: 10               # pseudo-counts for family prior
+  demote_after_flops: 3
+  ranker_min_labels: 2000
+  pool_across_tenants: false       # stays false until legal review (docs/08, docs/10)
+
+models:                            # roles -> model; resolved only in ai/roles.py
+  research:        {model: claude-opus-5-5, effort: low,    max_tokens: 16000}
+  dna:             {model: claude-opus-5-5, effort: medium, max_tokens: 16000}
+  ideas_primary:   {model: claude-opus-5-5, effort: high,   max_tokens: 32000}
+  judge:           {model: claude-opus-5-5, effort: medium, max_tokens: 8000}
+  vision:          {model: claude-opus-5-5, effort: medium, max_tokens: 8000}
+  scripts:         {model: claude-opus-5-5, effort: high,   max_tokens: 32000}
+  diagnosis:       {model: claude-opus-5-5, effort: low,    max_tokens: 8000}
+  embed:           {model: null}   # owner decision (docs/10)
+  # Lab challengers (owner approves switching after lab results):
+  #   claude-sonnet-5-5, claude-haiku-5-5, or another family via its official SDK.
+
+budget:
+  max_usd_per_run: 15
+  max_usd_per_stage: {s04_ideas: 4, s07_rank: 4, s09_packaging: 3, s12_judging: 3}
+
+lab:
+  test_set_version: null           # set when the locked set is frozen (M1)
+  bootstrap_samples: 2000
+  seeds: 3
+  use_batches: true                # Message Batches for lab runs (50% cost, async)
+  promotion: {min_ci_low: 0.0, max_cost_ratio: 1.5}

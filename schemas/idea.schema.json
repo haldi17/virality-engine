@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/idea.schema.json",
+  "title": "Idea (S4-S8)",
+  "type": "object",
+  "required": ["meta", "idea_id", "logline", "generator", "label", "status"],
+  "properties": {
+    "meta": {"$ref": "common.schema.json#/$defs/Meta"},
+    "idea_id": {"type": "string"},
+    "logline": {"type": "string", "description": "One sentence"},
+    "title_draft": {"type": "string"},
+    "cover_idea": {"type": "string"},
+    "generator": {"enum": ["remake", "adapt", "recombine", "raise_ceiling", "crossover", "human"]},
+    "pool": {"type": "string", "description": "persona/model pool that produced it"},
+    "source_outlier_ids": {"type": "array", "items": {"type": "string"}},
+    "label": {"enum": ["proven", "experiment"]},
+    "source_kind": {"enum": ["internal", "external", "experiment"]},
+    "dna_family_id": {"type": ["string", "null"]},
+    "status": {"enum": ["generated", "unique", "merged", "killed", "survived", "ranked", "slated", "picked", "rescued", "rejected"]},
+    "merged_into": {"type": ["string", "null"]},
+    "gates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["pass", "mode"],
+        "properties": {
+          "pass": {"type": "boolean"},
+          "mode": {"enum": ["hard", "soft", "off"]},
+          "reason": {"type": "string"},
+          "by": {"enum": ["rule", "judge"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "audience_overlap": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "pairwise_rating": {"type": ["number", "null"]},
+        "dna_similarity": {"type": ["number", "null"]},
+        "twin_similarity": {"type": ["number", "null"]},
+        "novelty": {"type": ["number", "null"]},
+        "base_rate_alpha": {"type": ["number", "null"]},
+        "base_rate_beta": {"type": ["number", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "estimate": {"$ref": "common.schema.json#/$defs/Estimate"},
+    "why": {"type": "string"},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "rank": {"type": ["integer", "null"], "minimum": 1}
+  },
+  "additionalProperties": false
+}

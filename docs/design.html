@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virality engine design</title>
+<meta name="claude:search" content="A research-backed architecture spec for a system that raises a channel's hit-rate of outlier videos on YouTube and Instagram. It covers the stage pipeline from research to learning after publishing, the configuration system, the AI strategy registry, the benchmark lab and a filterable evidence ledger that rates every claim by how it was verified, in a datasheet-style page with one architecture diagram and tables. Also called a content strategy engine, outlier engine or virality OS design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0b10,#e7eaf5);--mut:light-dark(#4a5068,#a3abc6);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#c8d1f0,#28325a);--acc:light-dark(#1240e0,#7c98ff);--warn:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+h3{font-size:19px;margin:18px 0 6px}
+p{margin:8px 0;max-width:72ch}
+a{color:var(--acc)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:#1240e0;color:#fff;padding-block:clamp(28px,4vw,52px)}
+.strip p{color:#dfe6ff}
+.strip a{color:#fff}
+.lead{font-size:18px;max-width:80ch;margin-top:14px}
+.zone{background:var(--zone)}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);white-space:nowrap}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+nav.scroll a{flex:none;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px;color:var(--ink)}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--zone);outline:2px solid var(--acc)}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+pre{background:var(--zone);border:1px solid var(--line);padding:14px;border-radius:6px;font-size:13.5px;line-height:1.45}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;background:var(--zone)}
+td b{font-weight:600}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.panel{border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:var(--bg)}
+.panel h3{margin-top:0}
+.do{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:20px}
+.do div{background:rgba(255,255,255,.12);border-radius:6px;padding:12px 14px}
+.do b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:17px}
+figure{margin:0}
+figcaption{color:var(--mut);font-size:14px;margin-top:8px;max-width:90ch}
+svg.dia{width:100%;height:auto;display:block;color:var(--ink)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);margin:2px 4px 2px 0;white-space:nowrap}
+.tag.a{border-color:var(--acc);color:var(--acc)}
+.bars div.r{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
+.bars .t{height:26px;background:var(--zone);border-radius:4px;position:relative}
+.bars .f{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:4px}
+.bars .l{position:absolute;left:8px;top:3px;font-size:13px;color:#fff;white-space:nowrap}
+.note{color:var(--mut);font-size:14px}
+.warn{color:var(--warn)}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--acc);background:var(--bg);color:var(--acc);cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+ol.steps li::before{content:counter(s);font:600 26px "Space Grotesk",sans-serif;color:var(--acc)}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band strip">
+<div class="wrap">
+<h1>Virality engine design: AI proposes, real viewers decide, the lab picks the AI</h1>
+<p class="lead">This is a system that raises the share of a channel's posts that become outliers (≥3× that format's median), on YouTube and Instagram. It does not predict single videos. The research changed one core decision. On about 17,700 real headline tests, prompted GPT-4 picked the best headline 38–40% of the time, where guessing gets 33%. Even fine-tuned models reached only about 47–49%. AI combined with real-audience tests beat both pure AI and plain A/B testing. So the design treats every AI score as a <b>starting estimate</b> (a prior): real-viewer tests and published results overrule it. The benchmark lab decides which AI setup earns each job.</p>
+<div class="do">
+<div><b>1. Build the lab first</b>Test AI judges on outlier-vs-flop pairs from the same channel, plus public headline A/B data. This shows how good the AI judging really is today.</div>
+<div><b>2. Then the knowing and deciding stages</b>Research, DNA, ideas and ranking run inside the lab, every number from config.</div>
+<div><b>3. Pilot against a frozen baseline</b>15–20 accounts. Success = hit-rate and median lift against the period before they joined.</div>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#map">Map</a><a href="#research">Research → decisions</a><a href="#ledger">Evidence ledger</a><a href="#stages">Stages</a><a href="#decide">How a pick is made</a><a href="#config">Config</a><a href="#ai">AI strategies</a><a href="#lab">Benchmark lab</a><a href="#after">After publish</a><a href="#learn">Learning</a><a href="#data">Data model</a><a href="#platforms">Platform facts</a><a href="#build">Build order</a><a href="#risks">Risks</a><a href="#kadre">Kadre later</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="map">
+<div class="wrap">
+<h2>The whole system on one page</h2>
+<figure>
+<div class="scroll">
+<svg class="dia" viewBox="0 0 1120 560" role="img" aria-label="Five phases run left to right: Know, Decide, Make, Ship, Learn. Real-audience tests feed Decide and Make. Learn updates baselines, priors, judges and config. Under everything, the config registry supplies every setting and the benchmark lab scores AI strategies and promotes winners into the config.">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1240e0"/></marker>
+</defs>
+<g font-family="Inter, sans-serif" font-size="12" fill="currentColor">
+<!-- data sources -->
+<rect x="20" y="16" width="1080" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity=".35"/>
+<text x="36" y="44" font-weight="600">Data in</text>
+<text x="110" y="44">own channel APIs (YouTube Analytics, Instagram Insights) · competitor outliers (YouTube Data API, Instagram Business Discovery, outlier tools) · transcripts, thumbnails, frames</text>
+<!-- phases -->
+<g>
+<rect x="20" y="96" width="190" height="230" rx="6" fill="#1240e0" fill-opacity=".09" stroke="#1240e0"/>
+<text x="36" y="122" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">KNOW</text>
+<text x="36" y="148">S0 brief + channel</text><text x="36" y="168">S1 baselines, floor</text><text x="36" y="188">S2 field research</text><text x="36" y="208">S3 DNA + failed twins</text>
+<text x="36" y="244" fill-opacity=".7">out: DNA library,</text><text x="36" y="262" fill-opacity=".7">format medians</text>
+</g>
+<g>
+<rect x="240" y="96" width="210" height="230" rx="6" fill="#1240e0" fill-opacity=".09" stroke="#1240e0"/>
+<text x="256" y="122" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">DECIDE</text>
+<text x="256" y="148">S4 generate 300+ ideas</text><text x="256" y="168">S5 dedupe, diversity</text><text x="256" y="188">S6 kill gates</text><text x="256" y="208">S7 rank (prior + tests)</text><text x="256" y="228">S8 human picks</text>
+<text x="256" y="262" fill-opacity=".7">out: 5 ideas + why,</text><text x="256" y="280" fill-opacity=".7">killed list</text>
+</g>
+<g>
+<rect x="480" y="96" width="230" height="230" rx="6" fill="#1240e0" fill-opacity=".09" stroke="#1240e0"/>
+<text x="496" y="122" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">MAKE</text>
+<text x="496" y="148">S9 packaging lab</text><text x="496" y="168">S10 real-audience pretest</text><text x="496" y="188">S11 scripts, 3–5 frameworks</text><text x="496" y="208">S12 blind judging</text><text x="496" y="228">S13 shoot plan</text><text x="496" y="248">S14 AI watches the cut</text><text x="496" y="268">S15 platform versions</text>
+<text x="496" y="300" fill-opacity=".7">out: native masters</text>
+</g>
+<g>
+<rect x="740" y="96" width="150" height="230" rx="6" fill="#1240e0" fill-opacity=".09" stroke="#1240e0"/>
+<text x="756" y="122" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">SHIP</text>
+<text x="756" y="148">S16 publish with</text><text x="756" y="166">prediction range,</text><text x="756" y="184">hypothesis,</text><text x="756" y="202">config hash</text>
+</g>
+<g>
+<rect x="920" y="96" width="180" height="230" rx="6" fill="#1240e0" fill-opacity=".09" stroke="#1240e0"/>
+<text x="936" y="122" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">LEARN</text>
+<text x="936" y="148">S17 track 1h→14d</text><text x="936" y="168">S18 diagnose + fix</text><text x="936" y="188">S19 update priors,</text><text x="936" y="206">demote formats,</text><text x="936" y="224">recalibrate judges</text>
+</g>
+<!-- flow arrows -->
+<line x1="210" y1="200" x2="236" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="450" y1="200" x2="476" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="710" y1="200" x2="736" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="890" y1="200" x2="916" y2="200" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="115" y1="62" x2="115" y2="92" stroke="currentColor" stroke-opacity=".6" marker-end="url(#ar)"/>
+<line x1="1010" y1="62" x2="1010" y2="92" stroke="currentColor" stroke-opacity=".6" marker-end="url(#ar)"/>
+<!-- real audience -->
+<rect x="400" y="344" width="330" height="40" rx="6" fill="none" stroke="#1240e0" stroke-dasharray="5 4"/>
+<text x="414" y="369">Real viewers: Trial Reels · paid micro-tests · Test &amp; Compare</text>
+<line x1="440" y1="344" x2="380" y2="330" stroke="#1240e0" marker-end="url(#ab)"/>
+<text x="330" y="345" fill="#1240e0" font-size="11">overrules prior</text>
+<line x1="600" y1="344" x2="600" y2="330" stroke="#1240e0" marker-end="url(#ab)"/>
+<!-- learn loop -->
+<path d="M1010 326 V410 H115 V330" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="770" y="402">updates baselines, hit-rates, judge weights</text>
+<!-- config + lab -->
+<rect x="20" y="440" width="520" height="100" rx="6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".5"/>
+<text x="36" y="466" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">CONFIG REGISTRY</text>
+<text x="36" y="490">every number, gate, strategy, model and prompt</text>
+<text x="36" y="510">layered: defaults → profile → channel → run</text>
+<text x="36" y="530">versioned; each run stores its resolved config hash</text>
+<rect x="580" y="440" width="520" height="100" rx="6" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".5"/>
+<text x="596" y="466" font-size="15" font-weight="600" font-family="Space Grotesk, sans-serif">BENCHMARK LAB</text>
+<text x="596" y="490">8 benchmarks with known answers, dated test sets</text>
+<text x="596" y="510">baselines, uncertainty ranges, cost per run</text>
+<text x="596" y="530">champion vs challenger per stage</text>
+<line x1="580" y1="490" x2="544" y2="490" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="547" y="480" font-size="11">promotes</text>
+<line x1="280" y1="440" x2="280" y2="414" stroke="currentColor" stroke-opacity=".6" marker-end="url(#ar)"/>
+<text x="290" y="432" font-size="11" fill-opacity=".8">configures every stage</text>
+</g>
+</svg>
+</div>
+<figcaption>Five phases run left to right. Real-viewer tests (dashed) overrule AI estimates in Decide and Make. Learn feeds back into Know and Decide. Underneath, the config registry sets every stage, and the lab decides which AI strategy each stage uses.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band zone" id="research">
+<div class="wrap">
+<h2>Nine research findings that set the design</h2>
+<p>Each row is something published that changed a design decision. Every row was checked against the original paper or page (see the evidence ledger). Three rows were corrected after reading the originals.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Finding</th><th>Source</th><th>Design decision</th></tr></thead><tbody id="find"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="ledger">
+<div class="wrap">
+<h2>Evidence ledger: every claim, who said it, and what checked it</h2>
+<p>Checked on 12 Dec 2026. Studies were checked against their original paper (abstract at least, full text where marked). Platform facts were checked against Meta's and Google's own pages. Practitioners' numbers were checked against the real channels' public view counts. A practitioner's method is marked <b>self-reported</b>: we can confirm they say it and that their results exist, but not that the method caused the results.</p>
+<div id="tally" class="bars" aria-label="Verdict counts"></div>
+<p><label for="lf">Show </label><select id="lf" style="font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><option value="">all claims</option><option>Verified</option><option>Partly</option><option>Self-reported</option><option>Not verified</option><option>Wrong, corrected</option></select></p>
+<div class="scroll"><table class="stack"><thead><tr><th>Claim</th><th>Who / where</th><th>What I checked</th><th>Verdict</th><th>Role in the design</th></tr></thead><tbody id="led"></tbody></table></div>
+<p class="note">The channel checks used public view counts read with yt-dlp. That's fine for a one-off check, but scraping is against YouTube's terms: a product must use the official API under its rules (see platform facts).</p>
+</div>
+</section>
+
+<section class="band" id="stages">
+<div class="wrap">
+<h2>Twenty stages, each with a job, an AI strategy and its settings</h2>
+<p>The default strategy for each stage is a starting point. The lab can swap any of them for a challenger that scores better.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Stage</th><th>What it does</th><th>Default AI strategy</th><th>Main settings</th><th>Output</th></tr></thead><tbody id="stg"></tbody></table></div>
+</div>
+</section>
+
+<section class="band zone" id="decide">
+<div class="wrap">
+<h2>How a pick is made: an AI starting estimate, updated by real evidence</h2>
+<p>Each candidate idea, title, cover or hook gets a probability of becoming an outlier, with a range around it, not a 0–100 score. That probability is built in three layers.</p>
+<div class="grid">
+<div class="panel"><h3>1. Base rate</h3><p>The hit-rate of its DNA family (format × niche × platform), pooled across every account and pulled toward each account's own record as its data grows (hierarchical Beta). A new account starts from the family's rate, not from zero. <span class="warn">For YouTube, pooling across accounts depends on the legal review of YouTube's data rules (see risks).</span></p></div>
+<div class="panel"><h3>2. AI evidence</h3><p>A small stacking model combines several signals:</p><ul><li>the ensemble's head-to-head rating</li><li>similarity to outliers vs. to their failed twins</li><li>novelty vs. saturation</li><li>the trained ranker, once there are enough labels</li></ul><p>Its weights start from config. The lab then fits them on the benchmarks.</p></div>
+<div class="panel"><h3>3. Real viewers</h3><p>Trial Reels, paid micro-tests or Test &amp; Compare results update the estimate. With small traffic, an AI-guided test (LOLA-style: an AI prior plus a bandit) spends views on the likeliest winners first.</p></div>
+</div>
+<h3>Choosing the slate</h3>
+<p>The slate is the set of ideas you're shown. It's filled with Thompson sampling: each slot draws from every candidate's probability range. Three constraints apply:</p>
+<ul>
+<li><b>Experiment quota:</b> ~80% proven DNA and ~20% experiments, set by channel age.</li>
+<li><b>Diversity floor:</b> no two picks from the same DNA family unless asked.</li>
+<li><b>Feasibility:</b> only what this creator can actually film.</li>
+</ul>
+<p>This also handles the 80/20 rule well over time. Experiment families that keep winning move into "proven", and proven families that keep flopping lose slots.</p>
+<div class="bars" aria-label="Default slate mix by channel age">
+<div class="r"><span>New (0–5)</span><div class="t"><div class="f" style="width:100%"><span class="l">external outliers 100%</span></div></div></div>
+<div class="r"><span>Early (5–10)</span><div class="t"><div class="f" style="width:90%"><span class="l">proven 90% · experiments 10%</span></div></div></div>
+<div class="r"><span>Established</span><div class="t"><div class="f" style="width:80%"><span class="l">proven 80% · experiments 20%</span></div></div></div>
+</div>
+<p class="note">Following Paddy's order for new channels: external research first, your own history after 5–10 videos, innovation once there's data.</p>
+</div>
+</section>
+
+<section class="band" id="config">
+<div class="wrap">
+<h2>Every number is a setting, and every run records the settings it used</h2>
+<div class="grid">
+<div class="panel"><h3>Four layers</h3><p><b>defaults</b> → <b>profile</b> (e.g. paddy-default, fast-cheap) → <b>channel</b> overrides → <b>run</b> overrides. The resolved config is checked against a schema, hashed and stored with every output. Any result can be traced to the exact settings, prompts and models that produced it.</p></div>
+<div class="panel"><h3>Every setting is described</h3><p>Each setting has a type, an allowed range, a one-line meaning and the stage that reads it. A bad value fails at load time, not in the middle of a run.</p></div>
+<div class="panel"><h3>Experiments are differences</h3><p>An experiment is "champion config plus these changed settings". The lab runs both on the same locked benchmarks, and only a significant win is promoted.</p></div>
+</div>
+<p style="margin-top:16px"><button id="cp" type="button">Copy config</button> <span id="cpm" class="note" role="status"></span></p>
+<pre id="yaml">config_version: paddy-default-v1
+platforms: [yt_long, yt_short, ig_reel]
+
+baseline:
+  outlier_multiple: 3.0           # hit = ≥3× format median
+  median_window_posts: 30
+  freeze_baseline_on_join: true   # success measured against the pre-join period
+  yt_short_views_metric: engaged_views   # keeps one definition across YouTube's 2025 counting change
+  floor_metric: p10_views         # Paddy's "floor"
+
+research:
+  lookback_years: 2
+  channels: {niche: 12, adjacent: 6, masters: 3}
+  outliers_per_channel: 5
+  failed_twins_per_outlier: 2
+  sources: [yt_data_api, ig_business_discovery, outlier_tool_adapter]
+
+ideas:
+  total_generated: 300
+  pools: 6                        # each pool: a different persona + step-by-step reasoning (diversity)
+  models: [strong_a, strong_b]    # different model families reduce sameness
+  generators: {remake: 1, adapt: 1, recombine: 1, raise_ceiling: 1, crossover: 0.5}
+  must_cite_outlier: true
+  mix_by_channel_age:
+    new:         {proven: 1.0, experiment: 0.0}
+    early:       {proven: 0.9, experiment: 0.1}
+    established: {proven: 0.8, experiment: 0.2}
+
+dedupe:
+  similarity_max: 0.86            # embedding cosine; above = duplicate
+  saturation_check: true
+
+kill:
+  audience_overlap_min: 0.80
+  gates:                          # hard = kill, soft = rank penalty
+    logline_one_line: hard
+    glance_one_second: hard
+    thumbnailable: hard
+    new_viewer_ok: hard
+    promise_deliverable: hard
+    feasible_with_resources: hard
+    not_saturated: soft
+    not_known_trivia: soft
+  survivors: 30
+
+ranking:
+  strategy: ensemble_pairwise_v1  # from the strategy registry
+  judges: 3
+  swap_order: true                # position-bias control
+  hypothesis_first: true          # judge writes why before verdict
+  stacker_weights: {pairwise: 0.4, dna_similarity: 0.3, base_rate: 0.3}
+  slate: {ideas: 5, show_killed: true, diversity_floor: 1_per_family}
+
+packaging:
+  titles: 12
+  covers_generated: 8
+  show: 3
+  judge: vision_ensemble_v1
+
+pretest:
+  enabled: false
+  methods: [ig_trial_reel, paid_micro_test]
+  budget_per_idea_usd: 20
+  allocation: llm_prior_bandit    # LOLA-style
+
+scripts:
+  frameworks: [outlier_mirror, man_in_hole, hook_ending_first, challenge_stakes]
+  show: 3
+  judge: viral_score_blind_v2
+  ship_bar: 65
+  idea_min: 8                     # of 14; below → back to ideas
+  max_rewrites: 2
+  critic_panel: [core, casual, new, sound_off]   # fault-finders, not forecasters
+
+cut_review:
+  enabled: true
+  checks: [first_3s_sound_off, captions_readable, safe_zones, slow_spots, promise_paid]
+
+flight:
+  snapshots: [1h, 24h, 72h, 7d, 14d]
+  act_only_vs_prediction: true
+
+learn:
+  prior: hierarchical_beta
+  demote_after_flops: 3
+  ranker_min_labels: 2000         # pooled, before a trained ranker can challenge
+
+models:                           # roles, resolved to real models in one place
+  research: cheap
+  ideas: strong
+  judge: strong
+  vision: strong_vision
+  scripts: strong
+
+budget:
+  max_usd_per_run: 15</pre>
+</div>
+</section>
+
+<section class="band zone" id="ai">
+<div class="wrap">
+<h2>AI strategies are swappable parts with names and versions</h2>
+<p>A strategy is one way to wire AI for one stage. Each is registered with an id and a version, reads its settings from config, and writes the same output format, so the lab can compare any two on the same test.</p>
+<div class="grid" id="strats"></div>
+<h3>Different kinds of AI for different jobs</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Job</th><th>Kind of AI</th><th>Why not a language model alone</th></tr></thead><tbody id="kinds"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="lab">
+<div class="wrap">
+<h2>The benchmark lab: eight tests with known answers</h2>
+<p>Every strategy, model and config change is scored here before it touches a real channel. Each benchmark has a correct answer that comes from the real world, not from another AI.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Benchmark</th><th>Tests</th><th>Known answer from</th><th>Measured by</th></tr></thead><tbody id="bench"></tbody></table></div>
+<h3>Rules that keep the lab honest</h3>
+<ol class="steps" id="rules"></ol>
+</div>
+</section>
+
+<section class="band zone" id="after">
+<div class="wrap">
+<h2>After publishing: track, diagnose, fix</h2>
+<p>Early numbers predict growth far better than anything known before posting, so this is where accuracy is highest. Each snapshot is compared with the prediction logged at publish time, never with gut feel.</p>
+<div class="bars" aria-label="Tracking snapshots">
+<div class="r"><span>1 hour</span><div class="t"><div class="f" style="width:12%"></div><span class="l" style="left:14%;color:var(--ink)">velocity vs prediction, early skip rate</span></div></div>
+<div class="r"><span>24 hours</span><div class="t"><div class="f" style="width:30%"></div><span class="l" style="left:32%;color:var(--ink)">Trial Reel results, first diagnosis</span></div></div>
+<div class="r"><span>72 hours</span><div class="t"><div class="f" style="width:50%"></div><span class="l" style="left:52%;color:var(--ink)">act: repackage or leave</span></div></div>
+<div class="r"><span>7 days</span><div class="t"><div class="f" style="width:75%"></div><span class="l" style="left:77%;color:var(--ink)">series decision</span></div></div>
+<div class="r"><span>14 days</span><div class="t"><div class="f" style="width:100%"></div><span class="l">final label: hit or not, Test &amp; Compare winner</span></div></div>
+</div>
+<div class="scroll"><table class="stack" style="margin-top:18px"><thead><tr><th>Signal pattern</th><th>Diagnosis</th><th>YouTube action</th><th>Instagram action</th></tr></thead><tbody id="diag"></tbody></table></div>
+<p class="note">Instagram can't change a posted video: re-uploading near-duplicates risks being treated as unoriginal content. Fixes there are the cover, the caption, and the next post.</p>
+</div>
+</section>
+
+<section class="band" id="learn">
+<div class="wrap">
+<h2>Learning: what updates after every post</h2>
+<div class="grid" id="learnp"></div>
+</div>
+</section>
+
+<section class="band zone" id="data">
+<div class="wrap">
+<h2>Data model</h2>
+<p>Each stage writes JSON that matches a schema, so another product can read it later, and every record carries its tenant, config hash and strategy versions.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Entity</th><th>Holds</th></tr></thead><tbody id="ents"></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="platforms">
+<div class="wrap">
+<h2>Platform facts that constrain the design</h2>
+<div class="grid" id="plat"></div>
+<p class="note">Several of these come from third-party summaries of Meta and Google changelogs. Check them against the live APIs before building on them.</p>
+</div>
+</section>
+
+<section class="band zone" id="build">
+<div class="wrap">
+<h2>Build order: each step proves something before the next costs money</h2>
+<ol class="steps" id="bld"></ol>
+</div>
+</section>
+
+<section class="band" id="risks">
+<div class="wrap">
+<h2>Risks and open questions</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Risk</th><th>Why it matters</th><th>Guard in the design</th></tr></thead><tbody id="rsk"></tbody></table></div>
+</div>
+</section>
+
+<section class="band zone" id="kadre">
+<div class="wrap">
+<h2>Kept ready for Kadre later</h2>
+<p>It's built as a separate service with its own API. The choices that make a later merge cheap:</p>
+<ul>
+<li>tenant ids from the start</li>
+<li>JSON schemas for every output</li>
+<li>models chosen by role in one place</li>
+<li>AI as an accelerator, never a blocker</li>
+<li>usage-based credits</li>
+<li>results pooled across tenants</li>
+</ul>
+<p>A DNA family maps to a Kadre viral format, a Render to a post, and a PublishEvent to the "posted" signal. Every small business on Kadre would start from hit-rates learned across all accounts.</p>
+</div>
+</section>
+
+<section class="band" id="sources">
+<div class="wrap">
+<h2>Sources</h2>
+<ul id="src"></ul>
+</div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rows=(id,data)=>{document.getElementById(id).innerHTML=data.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')};
+
+rows('find',[
+['<b>AI barely beats guessing at picking the winning headline; neither do people.</b> On 17,681 Upworthy A/B tests, prompted GPT-4 picked the best headline 38–40% of the time (guessing: 33%). Embeddings got ~46% and a fine-tuned Llama-3-8B ~47%. Surveyed people did no better than guessing. AI plus an adaptive test beat standard A/B testing by 8–9% and a plain bandit by 6–7% when traffic was small.','Ye, Yoganarasimhan, Zheng (LOLA); arXiv v3, listed in Marketing Science 2025','AI scores are estimates, never verdicts. Real-viewer tests decide. Your own picks get tested too. The packaging stage uses the AI-guided-test pattern.'],
+['<b>An AI combined with a trained model did best,</b> on a narrow task. On 13,639 already-trending YouTube videos, sorting them into popularity classes: a trained network got 80%, an AI without training 82%, the two combined 85.5%.','Kayal, Mettes, Dehmamy, Park, ACL Findings 2025','A stacking model combines AI signals with trained models. Every video was already popular, so this says nothing yet about hit vs flop. The lab must test that directly. Writing reasoning first is one of the paper\'s strategies; its effect size I didn\'t verify, so it\'s a lab option.'],
+['<b>Before posting, the best model explained under half the variation in how far content spread</b>, and the authors argue part of the limit is irreducible randomness.','Martin, Hofman et al., WWW 2016','Promise ranges and hit-rates, never view forecasts. Measure success over batches.'],
+['<b>Once spreading starts, its growth is quite predictable.</b> Separate shares of the same photo grew very differently, yet the early portion showed which would get big.','Cheng et al., WWW 2014','Invest heavily in tracking after publish. The 1h/24h snapshots drive the fixes.'],
+['<b>Quality limits outcomes, but luck picks the hit.</b> In an experiment with 14,341 people and 48 songs: "The best songs rarely did poorly, and the worst rarely did well, but any other result was possible."','Salganik, Dodds, Watts, Science 2006 (read in full)','Judge the system by hit-rate over a batch, never by one video.'],
+['<b>Multi-agent debate rarely beats a simple vote:</b> "Majority Voting alone accounts for most of the performance gains typically attributed to" debate.','Choi, Zhu, Li, "Debate or Vote", NeurIPS 2025','The default is an independent ensemble with a vote. Debate stays a strategy the lab can test.'],
+['<b>AI ideas look alike, across models too.</b> "LLM responses are much more similar to other LLM responses than human responses are to each other." Giving the model personas and having it reason step by step together produced the most diverse ideas, beating humans.','Wenger, Kenett 2025; Deng, Brucks, Toubia 2026 (both preprints)','Idea pools use different personas and step-by-step reasoning, across two model families, then deduplication and a diversity floor in the slate.'],
+['<b>Simulated people are mixed evidence.</b> Conditioned on real people\'s backgrounds, GPT-3 reproduced many subgroups\' survey answers. A 2026 study found six AI models still fail to stand in for individual respondents.','Argyle et al., Political Analysis 2023; Kumagae, Kaneko 2026 (preprint)','A design choice, not a proven fact: simulated viewers only find faults ("a new viewer is lost here") and never produce a forecast until the lab shows they predict real results.'],
+['<b>AI judges have position bias,</b> in head-to-head and in rubric scoring alike. A few random shuffles of rubric order reduce (not remove) the error.','Shi et al., AACL 2025; Xu et al., EMNLP Findings 2026','Every comparison runs in both orders, rubric order is shuffled, and there are several judges.']
+]);
+
+const L=[
+['Prompted AI barely beats guessing at picking the best headline: GPT-4 38–40% vs 33% random; embeddings ~46%; fine-tuned Llama-3-8B ~47%','Ye, Yoganarasimhan, Zheng (LOLA), arXiv 2406.02611 v3; Marketing Science 44(5) 2025 listing','Paper text read (intro, data section); journal listing seen in search, not opened','Verified','AI scores are priors, not verdicts'],
+['AI prior + bandit beats standard A/B by 8–9% and a plain bandit by 6–7% at small traffic; beats pure AI by 4–5% at larger traffic','LOLA','Paper text read','Verified','AI-guided real-viewer tests'],
+['Surveyed people were no better than random at picking winning headlines','LOLA, section 2','Paper text read','Verified','Human picks are logged and tested too'],
+['My earlier claim: "prompted AI reached at most ~65%"','Search summary of an older version','Not in the current paper text','Wrong, corrected','Replaced by the 38–40% figure'],
+['On 13,639 trending YouTube videos: trained network 80%, AI 82%, combined 85.5% at popularity-class prediction','Kayal, Mettes, Dehmamy, Park, ACL Findings 2025','Abstract and introduction read (PDF)','Verified','Hybrid stacker; narrow task (already-popular videos)'],
+['Writing a hypothesis first significantly improves the AI\'s prediction','Kayal et al.','Strategy is named in the paper; effect size not read','Partly','Lab option, not assumed'],
+['Before spreading, the best models explain under half of cascade size variance; limits remain even with unlimited data','Martin, Hofman, Sharma, Anderson, Watts, WWW 2016','Abstract read','Verified','Ranges, never view forecasts'],
+['Cascade growth becomes more predictable as more early reshares are seen','Cheng, Adamic, Dow, Kleinberg, Leskovec, 2014','Abstract read; accuracy figures not read','Verified','Heavy investment in tracking after publish'],
+['"The best songs rarely did poorly, and the worst rarely did well, but any other result was possible"','Salganik, Dodds, Watts, Science 2006','Full paper read','Verified','Hit-rate over batches'],
+['Majority voting explains most of the gain credited to multi-agent debate','Choi, Zhu, Li, NeurIPS 2025 spotlight','Abstract read','Verified','Vote is the default'],
+['Debate underperforms voting at equal cost (cited to Huang et al. 2023)','Huang et al., ICLR 2024','That paper\'s abstract is about self-correction, not this','Not verified','Citation removed'],
+['AI creative answers are far more alike than human answers, across models','Wenger, Kenett 2025 (preprint)','Abstract read','Verified','Diverse idea generation'],
+['My earlier claim: higher temperature barely helps; parallel prompt pools give the most diversity','Attributed to Deng, Brucks, Toubia 2026','Abstract says personas + step-by-step reasoning gave the most diversity; nothing on temperature or pools','Wrong, corrected','Generators now vary personas + reasoning'],
+['AI judges show position bias in pairwise and list comparisons','Shi et al., AACL 2025','Abstract read','Verified','Both orders'],
+['Rubric scoring also has position bias; a few random rubric-order shuffles reduce it','Xu et al., EMNLP Findings 2026','Abstract read','Verified','Shuffled rubric'],
+['GPT-3 conditioned on real backstories reproduced many subgroups\' answer distributions','Argyle et al., Political Analysis 2023','Abstract read','Verified','Contradicts my earlier "misses subgroups"'],
+['AI "silicon samples" fail to stand in for individual respondents','Kumagae, Kaneko 2026 (preprint)','Abstract read; the "matches averages" half isn\'t measured there','Partly','Simulated viewers find faults only'],
+['Trial Reels: non-followers first, not on the grid, metrics after ~24 h, auto-shared if views in the first 72 h are good','Meta newsroom, 10 Dec 2024','Read','Verified','Real-viewer pretest'],
+['Reels insights include views, reach, likes, comments, shares, saved, avg watch time, skip rate (first 3 s), reposts','Meta Media Insights reference','Read; views and skip rate are marked "in development"','Verified','Tracking stage'],
+['Skip rate and reposts added 3 Dec 2025; views added 21 Jan 2025 as plays and impressions were deprecated','Meta Instagram changelog','Read','Verified','Versioned metric definitions'],
+['Business Discovery gives other professional accounts\' Reel views, likes and comments','Meta Business Discovery docs + changelog','Read; view_count includes paid views and, since Apr 2026, Facebook views for crossposts','Verified','Instagram outlier research; flag paid boosts'],
+['Saves are not available through Business Discovery','Secondary article','Meta\'s pages don\'t say','Not verified','Removed'],
+['Test & Compare: up to 3 titles/thumbnails, winner by watch time, up to 2 weeks, not for Shorts, desktop only','YouTube Help','Read','Verified','YouTube packaging tests'],
+['Views count when playback starts, Shorts included; monetisation uses engaged views; co-views in public counts from Nov 2026','YouTube Help','Read; the 31 Mar 2025 date only from TechCrunch','Verified','Baselines store their metric definition'],
+['Statistics from channels that didn\'t authorise you: keep at most 30 days. Authorised analytics can be kept longer with re-checks every 30 days','YouTube Developer Policies III.E.4','Read','Verified','Data store design'],
+['API data may not be aggregated across channels except those of the same content owner; derived metrics need disclosure','YouTube Developer Policies','Read','Verified','Major limit on pooled learning: legal review'],
+['Retention: audienceWatchRatio by elapsedVideoTimeRatio; per-video retention report','YouTube Analytics API docs + Help','Read','Verified','Cut-review benchmark'],
+['Instagram\'s top signals: watch time, likes per reach, sends per reach; likes more for followers, sends more for non-followers','Adam Mosseri, video series from Jan 2025','Only consistent secondary reports; his original video not reached','Partly','Instagram scorecard'],
+['"My clients generate 700m views/month"','Paddy Galloway\'s own site','Read his site','Self-reported','Context only'],
+['MrBeast: "Paddy did consulting work with me, I hard vouch for him"','Testimonial on Paddy\'s site','Read; not confirmed from MrBeast\'s side','Self-reported','Context only'],
+['Red Bull went from ~400K average views to 9M+','Paddy, Virality Playbook','Channel data: 2021–22 median 0.41M; newest 30 videos mean 9.9M (median 3.7M). Red Bull also cut long uploads to ~11 a year','Partly','Numbers hold; that Paddy caused it can\'t be checked'],
+['Forrest Galante averaged 20–30K views in 2023, then grew huge','Paddy, Virality Playbook','Channel data: mid-2023 medians 22–26K; 2025–26 medians 1.6–2.5M; 3.14M subscribers','Verified','Numbers hold; "most-watched wildlife channel" not checked'],
+['Noah Kagan\'s "Asking Millionaires How To Make $1,000,000" got ~5M; he averaged 5–10K; "most viral business video of 2022"','Paddy, Virality Playbook','4.96M views, but uploaded 8 Nov 2021. The 20 videos before it have a median of ~40K today','Partly','Views hold; year wrong; past average can\'t be confirmed'],
+['Jesser CCN example: studio reveal ~400K, make-the-shot ~1M, 5 NBA games in 50 hours 14M','Paddy, Virality Playbook','Channel data: 414K; 854K (one of several versions); 15.1M','Verified','CCN stays a hypothesis to test'],
+['"I built a wildlife pond" 25–30M vs a pond-lining guide ~10K','Paddy, Virality Playbook','26.4M (The Wildlife Homestead, Dec 2022). Liner guides found at 14K–193K; the exact one not found','Partly','Ceiling idea'],
+['Astrophotography "10-minute vs 100-hour Milky Way" got 2–3M','Paddy, Virality Playbook','Closest match: Ian Lauer, "Galaxy for 10 Seconds vs 10 Hours", 3.98M','Partly','Ceiling idea'],
+['A Canadian cooking channel\'s "Can I cook in your kitchen?" got 9M','Paddy, Virality Playbook','Not found (similar videos: 12.6M, and a later 23.9M one)','Not verified','Recombination example only'],
+['Hormozi title "I asked a billionaire how to make a billion dollars"','Paddy, Virality Playbook','Closest: "A BILLIONAIRE told me how to make BILLION DOLLARS..." 544K (2021)','Partly','Recombination example'],
+['OpenAI paid ~$100M for TBPN, a show doing ~2,000 views an episode','Paddy, Virality Playbook','Acquisition confirmed by OpenAI (2 Apr 2026). Price not disclosed; one FT source said "low hundreds of millions". View claim not checked','Partly','Context only'],
+['Paddy\'s methods: outlier = 3–4× channel average; 500→50→5; CCN; 80% overlap; 20% innovation; glance test','Paddy, Virality Playbook (first-hand)','Read the PDF: he says this. No controlled test of the methods','Self-reported','All are config settings the lab tests'],
+['Title + thumbnail account for 50% of the result','Paddy, Virality Playbook','No data behind it given','Self-reported','Not used as a number'],
+['Open Residency: 60K subscribers averaging 100K views','Paddy, Virality Playbook','12 most recent YouTube videos: median ~141K; subscriber count couldn\'t be read','Partly','Context only'],
+['MrBeast guide: CTR, AVD and AVP are the key numbers; the first minute is critical','Leaked "How to Succeed in MrBeast Production"','Business Insider verified it with former staff; MrBeast didn\'t comment; date unknown; content via news coverage','Partly','Packaging and retention focus'],
+['Jenny Hoyos: "you have one second to hook someone, especially on Shorts"','YouTube Official Blog interview','Quote seen in a search result of YouTube\'s own blog page; page not opened','Partly','Hook stage'],
+['Jenny Hoyos writes the hook and the ending first','From the viral-script skill','Not found in her own words','Not verified','Kept as a hypothesis (a script framework the lab tests)'],
+['Jenny Hoyos: foreshadowing is the most underrated part of a hook','vidIQ summary of her interview','Secondary','Partly','Script framework'],
+['Jenny Hoyos: retention matters less than people think','Creator Science podcast #167, via summary','Secondary; contradicts the spec\'s "high retention targets"','Partly','Retention is measured, not targeted blindly'],
+['Jenny Hoyos has ~12.4M YouTube subscribers','Channel data','Read','Verified','Context']
+];
+const vc={'Verified':'var(--acc)','Partly':'#8a6d00','Self-reported':'#6b4fbb','Not verified':'var(--mut)','Wrong, corrected':'var(--warn)'};
+const drawL=f=>{document.getElementById('led').innerHTML=L.filter(r=>!f||r[3]===f).map(r=>'<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td><b style="color:'+vc[r[3]]+'">'+esc(r[3])+'</b></td><td>'+esc(r[4])+'</td></tr>').join('')};
+drawL('');
+document.getElementById('lf').addEventListener('change',e=>drawL(e.target.value));
+const cnt={};L.forEach(r=>cnt[r[3]]=(cnt[r[3]]||0)+1);
+document.getElementById('tally').innerHTML=Object.keys(vc).map(k=>'<div class="r"><span>'+k+'</span><div class="t"><div class="f" style="width:'+(100*(cnt[k]||0)/L.length)+'%;background:'+vc[k]+'"></div><span class="l" style="left:calc('+(100*(cnt[k]||0)/L.length)+'% + 8px);color:var(--ink)">'+(cnt[k]||0)+'</span></div></div>').join('');
+
+rows('stg',[
+['<b>S0</b> Brief + channel','Topic, goal, audience, language, who and where can be filmed, budget; pulls channel history','Language model fills gaps, asks only what\'s missing','required_fields','Brief'],
+['<b>S1</b> Baselines','Median and floor per platform and format, from a frozen pre-join window; consistent view definition','Statistics only','outlier_multiple, median_window_posts','Baseline set'],
+['<b>S2</b> Field research','Niche + adjacent + master channels; their outliers (≥3× own median) and flops','Search + statistics; AI only proposes channels','channels, lookback_years','Outlier list'],
+['<b>S3</b> DNA breakdown','Concept, title pattern, cover/thumbnail, first line, shape, length, ending, emotion, send reason, why it beat that channel; contrast with failed twins; group into families','Language + vision models; embeddings for families','failed_twins_per_outlier','DNA library'],
+['<b>S4</b> Idea generation','Remake, adapt, recombine (concept/title/thumbnail from different outliers), raise the ceiling, crossover; each cites its source','Parallel pools with different personas and step-by-step reasoning, two model families','total_generated, pools, generators, mix','~300 ideas'],
+['<b>S5</b> Dedupe + diversity','Merge near-duplicates, flag saturated angles, keep spread across families','Embeddings + rules','similarity_max','Unique ideas'],
+['<b>S6</b> Kill gates','Logline, glance, thumbnailable, new-viewer, promise, feasibility, overlap, trivia','Judge ensemble per gate, rules where possible','gates (hard/soft), overlap_min','~30 survivors'],
+['<b>S7</b> Rank','Base rate + AI evidence + any test data → probability with range','Pairwise ensemble, both orders, hypothesis first; stacker','judges, stacker_weights','Ranked list'],
+['<b>S8</b> Human pick','Top 5 with source outlier, why, risks; killed list to rescue from','None; your choices become labels','slate.ideas','Chosen idea'],
+['<b>S9</b> Packaging lab','Titles, generated covers/thumbnails, glance test, separate for YouTube and Instagram','Language + image generation + vision judges','titles, covers_generated, show','3 packages'],
+['<b>S10</b> Real-audience pretest','Optional: Trial Reels, paid micro-tests on covers and hooks','AI-prior bandit allocates views','pretest.*','Updated estimates'],
+['<b>S11</b> Scripts','Same idea in 3–5 frameworks; hook and ending first; outlier mirror keeps a real skeleton','Writer models (viral-script)','frameworks','3–5 drafts'],
+['<b>S12</b> Script judging','Blind rubric score + head-to-head + fault-finding panel + fact check; up to 2 rewrites','Fresh blind judges (viral-score), critic panel','ship_bar, idea_min, max_rewrites','2–3 scripts'],
+['<b>S13</b> Shoot plan','Shot list, extra hook takes, only shots that can be made','Language model + feasibility rules','—','Shoot list'],
+['<b>S14</b> Cut review','AI watches the edit: first 3 s with sound off, caption readability, safe zones, slow spots, promise paid off','Video-capable model + speech','cut_review.checks','Fix list'],
+['<b>S15</b> Platform versions','Length, hook framing, captions, metadata, call to action, cover per platform','Language model','platforms','Native masters'],
+['<b>S16</b> Publish + predict','Probability range, hypothesis, experiment design, config hash logged','Statistics','—','Publish event'],
+['<b>S17</b> Track','1h, 24h, 72h, 7d, 14d snapshots against prediction','Data import + early-growth model','flight.snapshots','Snapshots'],
+['<b>S18</b> Diagnose + fix','Which signal failed and what to do','Rules first, language model explains','act_only_vs_prediction','Actions'],
+['<b>S19</b> Learn','Update family hit-rates, demote formats, reweight judges, feed the ranker','Statistics; trained ranker later','demote_after_flops, ranker_min_labels','New priors']
+]);
+
+const st=[
+['Single prompt','One model, one call. The baseline everything must beat.'],
+['Chain','Fixed steps, each feeding the next (e.g. hypothesis → verdict).'],
+['Writer + critic loop','Draft, critique, rewrite up to N times.'],
+['Ensemble vote','Several independent judges, majority or average. Default for judging.'],
+['Pairwise tournament','Head-to-head in both orders; ratings from wins (Bradley–Terry).'],
+['Debate','Agents argue, then decide. Kept as a challenger only.'],
+['Retrieval-grounded','The model sees the closest real outliers and flops before judging.'],
+['Embedding model','Similarity and a light classifier trained on labels. Cheap and stable.'],
+['Trained ranker','Fine-tuned or gradient-boosted on pooled outcomes, once labels allow.'],
+['Hybrid stack','Combines several of the above with learned weights.']
+];
+document.getElementById('strats').innerHTML=st.map(s=>'<div class="panel"><h3>'+esc(s[0])+'</h3><p>'+esc(s[1])+'</p></div>').join('');
+
+rows('kinds',[
+['Judge thumbnails, covers, first frames','Vision model','The picture is what people react to; a text description of it loses the point'],
+['Make cover and thumbnail options','Image generation','Real images can be judged and tested; ideas for images can\'t'],
+['Transcripts, spoken hook check','Speech model','Outlier breakdown needs the words as spoken'],
+['DNA families, duplicates, novelty','Embeddings','Fast, cheap, consistent similarity at scale'],
+['Base rates, medians, predictions','Statistics','Numbers that can be counted shouldn\'t be guessed'],
+['Ideas, scripts, reasoning, diagnosis text','Language models','Where open-ended reasoning and writing are the job']
+]);
+
+rows('bench',[
+['<b>B1</b> Same-channel pairs','Idea, title, script and thumbnail judges','Outlier vs flop from the same channel, views hidden; dated after the model\'s training cutoff','Pairwise accuracy (chance 50%), calibration (Brier), range'],
+['<b>B2</b> Upworthy archive','Packaging judge','~17.7k usable real headline A/B tests with click results','Accuracy vs published results: GPT-4 prompted 38–40%, fine-tuned ~47–49%, guessing 33%'],
+['<b>B3</b> Your Test &amp; Compare','Title + thumbnail judge','YouTube\'s winner by watch time share','Accuracy, grows with every test'],
+['<b>B4</b> Time-travel ideas','Idea generation','Show only outliers up to date T; do generated ideas resemble outliers that appeared after T?','Match rate, diversity, cost per match'],
+['<b>B5</b> Blind human picks','Ideas and scripts','Your and expert head-to-head preferences','Agreement with humans'],
+['<b>B6</b> Cut review','Slow-spot detection','Real retention curves (YouTube Analytics)','Share of real drops caught, false alarms'],
+['<b>B7</b> Early prediction','Tracking model','Status at 14 days from 1h/24h data','Accuracy vs a simple view-velocity baseline'],
+['<b>B8</b> Diagnosis','Fix suggestions','Past posts with known causes, labeled','Correct diagnosis rate']
+]);
+
+document.getElementById('rules').innerHTML=[
+'<b>Split by date.</b> Test on content newer than the model\'s training, and ask the model whether it recognises the video; drop the pairs it knows.',
+'<b>Always run baselines:</b> random, single prompt, similarity-only, and the current champion. A strategy that can\'t beat cheap baselines isn\'t worth its cost.',
+'<b>Lock a test set.</b> Tune on the open set; touch the locked set only for the final check of a candidate.',
+'<b>Show ranges, not points.</b> Bootstrap confidence intervals; 62% vs 60% on 100 pairs is noise.',
+'<b>Control judge bias:</b> both orders, shuffled rubric, several seeds.',
+'<b>Count cost and time</b> per run next to accuracy; the leaderboard ranks value, not just accuracy.',
+'<b>Promote by rule:</b> a challenger replaces the champion only when its win range excludes zero and it stays inside budget. The promotion is written into config with a new version.'
+].map(r=>'<li><span>'+r+'</span></li>').join('');
+
+rows('diag',[
+['Few impressions, low click rate','Idea or package','Test & Compare new title/thumbnail','New cover and caption'],
+['High click rate, early drop','The package promised more than the video delivered','Match the package to the video','Next video opens differently'],
+['Good watch time, low click rate','Good video, weak package','Repackage now; remake the idea later','New cover; remake later'],
+['High skip rate in first 3 s','Weak hook','—','Next hook from a different family; test in Trial Reels'],
+['Good watch, few sends','No reason to forward','Add a send reason to the format','Same'],
+['Outlier','Proven DNA','Series fast, before others copy it','Same'],
+['Three flops in one family','Format is dead for this channel','Demote','Demote']
+]);
+
+document.getElementById('learnp').innerHTML=[
+['Family hit-rates','Hierarchical Beta per DNA family × niche × platform, pooled across accounts and pulled toward each account\'s own record.'],
+['Format demotion','Three flops in a family lowers its share of the slate; a hit raises it. The 80/20 split moves with evidence.'],
+['Judge calibration','Each judge\'s past predictions vs outcomes reweight it in the stacker; badly calibrated judges lose weight.'],
+['Transfer','A YouTube outlier adapted for Instagram, or the reverse: success logged to learn which formats travel.'],
+['Your verdicts','Every pick, rescue and rejection is a label for B5 and for the ranker.'],
+['Trained ranker','After about 2,000 pooled labels it can enter the lab as a challenger; it replaces prompted judges only where it wins.']
+].map(p=>'<div class="panel"><h3>'+esc(p[0])+'</h3><p>'+esc(p[1])+'</p></div>').join('');
+
+rows('ents',[
+['Account','Platforms, format baselines, frozen baseline window, channel age stage'],
+['Outlier','Source account, multiple, metrics, transcript, thumbnail, DNA fields, failed twins'],
+['DnaFamily','Members, embedding centre, pooled hit-rate'],
+['Idea','Canon fields, generator, source outliers, gate results, probability with range, status'],
+['PackageVariant','Platform, title, cover/thumbnail, judge results, test results'],
+['ScriptVersion','Framework, text, blind score card, judge versions'],
+['Render','Platform master files, length, cut-review findings'],
+['PublishEvent','Time, prediction, hypothesis, experiment design, config hash'],
+['FlightSnapshot','Normalized metrics at each snapshot, metric definition version'],
+['Postmortem','Diagnosis, actions, label, updates applied'],
+['RunRecord','Resolved config, strategy versions, models, cost, time']
+]);
+
+document.getElementById('plat').innerHTML=[
+['Instagram tests','Trial Reels (Meta, 10 Dec 2024) are shown to non-followers first, not on the grid; metrics after about 24 h; auto-shared to followers if views in the first 72 h are good. Some followers can still see them through DMs or audio pages. Eligibility thresholds come only from secondary sources.'],
+['Instagram data','Meta\'s reference lists views, reach, likes, comments, shares, saved, total interactions and average watch time per Reel, plus skip rate (first 3 s) and reposts, added 3 Dec 2025. Views and skip rate are marked "in development". There is no second-by-second retention.'],
+['Instagram competitors','Business Discovery returns other professional accounts\' Reel view, like and comment counts. Its view_count includes paid views (and, since Apr 2026, Facebook views of crossposts), so an "outlier" may just be an ad. Flag it.'],
+['Instagram ranking','Mosseri\'s three signals (watch time, likes per reach, sends per reach) come from his 2025 videos, but only through consistent secondary reports. I couldn\'t reach the original.'],
+['YouTube tests','Test &amp; Compare: up to 3 titles, thumbnails or both; winner by watch time; up to two weeks; desktop Studio only; <b>not available for Shorts</b>. Shorts need other tests (or none).'],
+['YouTube counting changes','Views now count when playback starts, Shorts included; monetisation uses "engaged views"; public counts include co-views from Nov 2026. Baselines must store which definition they used.'],
+['YouTube data rules','Statistics from channels that didn\'t authorise you: at most 30 days. <b>API data may not be aggregated across channels unless they share a content owner</b>, and derived metrics need disclosure. This directly limits pooled learning and a competitor store. A lawyer must review the data plan before it\'s built.'],
+['Outlier tools','1of10, ViewStats, OutlierKit and Apify actors (including one for Instagram Reels) could feed S2 through adapters. Each has its own terms, and scraping-based ones carry YouTube\'s terms risk.']
+].map(p=>'<div class="panel"><h3>'+p[0]+'</h3><p>'+p[1]+'</p></div>').join('');
+
+document.getElementById('bld').innerHTML=[
+['Lab + config + strategy registry','B1 from the existing viral-research data plus a fresh post-cutoff sample; B2 from the Upworthy archive; four strategies (single prompt, ensemble vote, pairwise tournament, retrieval-grounded). <b>Proves:</b> whether AI judging beats chance here, and which strategy is best.'],
+['Know + Decide (S0–S8)','Runs inside the lab, with B4 (time-travel) and B5 (your blind picks). <b>Proves:</b> the idea engine finds ideas that later became real outliers.'],
+['Make (S9–S15)','Port viral-script and viral-score as strategies; add image generation and cut review. <b>Proves:</b> packages and scripts beat the creator\'s own on blind picks.'],
+['Ship + track + pilot','YouTube Analytics and Instagram Graph connectors; 15–20 accounts against a frozen baseline. <b>Proves:</b> the real lift in hit-rate, the number the business depends on.'],
+['Learn + real-viewer tests + trained ranker','Hierarchical hit-rates, demotion, judge reweighting, AI-guided tests; the ranker enters as a challenger. <b>Proves:</b> the system improves with use.']
+].map(b=>'<li><span><b>'+b[0]+'.</b> '+b[1]+'</span></li>').join('');
+
+rows('rsk',[
+['<b>YouTube\'s data rules vs pooled learning</b>','The policies bar aggregating API data across content owners and keeping others\' statistics past 30 days. Pooling across accounts and a competitor store are the design\'s core','Legal review first. Options to assess: pool only labels customers create themselves, pool Instagram separately under Meta\'s terms, or keep YouTube learning per account'],
+['Too little data per account','3–5 posts a week means months to 50 labels','Pool across accounts; hierarchical priors; real-viewer pretests'],
+['The model already knows the answer','Famous videos leak into benchmarks','Dated test sets, recognition check, small channels'],
+['Optimising the judges, not viewers','Scores rise while real results don\'t; clickbait','Promise–payoff gate, satisfaction signals, results overrule scores'],
+['Every customer gets the same ideas','Shared AI and shared outliers create saturation','Per-account diversity, cross-tenant dedupe, the experiment slot'],
+['Data access and terms','Meta app review, YouTube storage rules, third-party tools','Official APIs first, adapters, legal review before the competitor store'],
+['Platforms change','Counting and ranking shift (Shorts views 2025)','Versioned metric definitions; learning never stops'],
+['Cost per run','Many judges and images add up','Cost per run in the lab; cheap models where the lab shows no loss; budget cap'],
+['Unknown lift size','Could be 1.3× or 3×; nobody publishes it','The pilot measures it before the expensive stages are built']
+]);
+
+const S=[
+['LOLA: LLM-Assisted Online Learning Algorithm for Content Experiments (Marketing Science 2025)','https://arxiv.org/abs/2406.02611'],
+['Kayal et al., Large Language Models Are Natural Video Popularity Predictors (ACL Findings 2025)','https://aclanthology.org/2025.findings-acl.597/'],
+['Martin, Hofman et al., Exploring limits to prediction in complex social systems (2016)','https://arxiv.org/abs/1602.01013'],
+['Cheng et al., Can Cascades be Predicted? (2014)','https://arxiv.org/abs/1403.4608'],
+['Debate or Vote: Which Yields Better Decisions in Multi-Agent LLMs? (NeurIPS 2025)','https://neurips.cc/virtual/2025/loc/san-diego/poster/116557'],
+['Salganik, Dodds, Watts, Experimental Study of Inequality and Unpredictability in an Artificial Cultural Market (Science 2006)','https://www.princeton.edu/~mjs3/salganik_dodds_watts06_full.pdf'],
+['We\'re Different, We\'re the Same: Creative Homogeneity Across LLMs','https://arxiv.org/abs/2501.19361'],
+['Deng, Brucks, Toubia, A Cognitive Framework for Idea Diversity in LLMs','https://arxiv.org/abs/2602.20408'],
+['Judging the Judges: position bias in LLM-as-a-Judge (AACL 2025)','https://arxiv.org/abs/2406.07791'],
+['Am I More Pointwise or Pairwise? (EMNLP Findings 2026)','https://arxiv.org/abs/2602.02219'],
+['Argyle et al., Out of One, Many (Political Analysis 2023)','https://www.cambridge.org/core/journals/political-analysis/article/out-of-one-many-using-language-models-to-simulate-human-samples/035D7C8A55B237942FB6DBAD7CAA4E49'],
+['Silicon Samples Match the Answers but Not the Respondents','https://arxiv.org/abs/2610.30900'],
+['Meta: Instagram Platform changelog','https://developers.facebook.com/docs/instagram-platform/changelog'],
+['YouTube Help: how engagement metrics are counted','https://support.google.com/youtubecreatorstudio/answer/2991785'],
+['YouTube API Services Developer Policies','https://developers.google.com/youtube/terms/developer-policies'],
+['Paddy Galloway\'s own site','https://paddygalloway.com/'],
+['OpenAI: OpenAI acquires TBPN','https://openai.com/index/openai-acquires-tbpn/'],
+['Fortune: MrBeast leaked handbook (Business Insider verification)','https://fortune.com/2024/09/26/youtube-mrbeast-jimmy-donaldson-leaked-business-handbook-advice/'],
+['YouTube Official Blog: Shorts deep dive with Jenny Hoyos','https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/'],
+['Creator Science podcast: Jenny Hoyos','https://podcast.creatorscience.com/jenny-hoyos/'],
+['Meta: Trial Reels announcement','https://about.fb.com/news/2024/12/trial-reels-try-content-non-followers-first/'],
+['Meta: Instagram Media Insights reference','https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/insights/'],
+['Meta: Business Discovery','https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery'],
+['Instagram ranking signals 2025 (Social Media Today)','https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-2025/738034/'],
+['YouTube Help: A/B test titles and thumbnails','https://support.google.com/youtube/answer/16391400'],
+['TechCrunch: YouTube changes how Shorts views are counted','https://techcrunch.com/2025/03/26/youtube-is-changing-how-youtube-shorts-views-are-counted'],
+['YouTube API derived metrics policy','https://developers.google.com/youtube/terms/derived-metrics-policy'],
+['YouTube Analytics API metrics','https://developers.google.com/youtube/analytics/metrics'],
+['Leaked MrBeast production guide coverage (Tubefilter)','https://www.tubefilter.com/2024/09/17/mrbeast-internal-production-guide-leaked-key-points/'],
+['Outlier finder tools compared (OutlierKit)','https://outlierkit.com/blog/best-youtube-outlier-finder-tools'],
+['Paddy Galloway / Open Residency, The Virality Playbook (EP. 041 PDF, provided by the owner)','#sources']
+];
+document.getElementById('src').innerHTML=S.map(s=>'<li><a href="'+esc(s[1])+'">'+esc(s[0])+'</a></li>').join('');
+
+document.getElementById('cp').addEventListener('click',async()=>{
+  const m=document.getElementById('cpm');
+  try{await navigator.clipboard.writeText(document.getElementById('yaml').textContent);m.textContent='Copied.'}
+  catch(e){m.textContent='Copy was blocked; select the text instead.'}
+});
+}
+</script>
+</body>
+</html>
