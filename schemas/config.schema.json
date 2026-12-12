@@ -1,0 +1,1496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/config.schema.json",
+  "$defs": {
+    "AiCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "default": "queue",
+          "enum": [
+            "queue",
+            "claude_cli",
+            "anthropic_api",
+            "replay"
+          ],
+          "title": "Backend",
+          "type": "string"
+        },
+        "role_backends": {
+          "additionalProperties": {
+            "enum": [
+              "queue",
+              "claude_cli",
+              "anthropic_api",
+              "replay"
+            ],
+            "type": "string"
+          },
+          "default": {},
+          "title": "Role Backends",
+          "type": "object"
+        },
+        "repair_retries": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Repair Retries",
+          "type": "integer"
+        },
+        "cache": {
+          "default": true,
+          "title": "Cache",
+          "type": "boolean"
+        },
+        "queue": {
+          "$ref": "#/$defs/QueueCfg",
+          "default": {
+            "lease_s": 900.0,
+            "wait_s": 0.0,
+            "poll_s": 2.0
+          }
+        },
+        "cli": {
+          "$ref": "#/$defs/CliCfg",
+          "default": {
+            "binary": "claude",
+            "max_parallel": 2,
+            "timeout_s": 600.0
+          }
+        },
+        "api": {
+          "$ref": "#/$defs/ApiCfg",
+          "default": {
+            "fallbacks": true
+          }
+        },
+        "replay_dir": {
+          "default": "fixtures/ai",
+          "title": "Replay Dir",
+          "type": "string"
+        },
+        "prices": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Price"
+          },
+          "default": {},
+          "title": "Prices",
+          "type": "object"
+        }
+      },
+      "title": "AiCfg",
+      "type": "object"
+    },
+    "ApiCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "fallbacks": {
+          "default": true,
+          "title": "Fallbacks",
+          "type": "boolean"
+        }
+      },
+      "title": "ApiCfg",
+      "type": "object"
+    },
+    "BaselineCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "outlier_multiple": {
+          "default": 3.0,
+          "description": "hit = >= this x format median",
+          "exclusiveMinimum": 1,
+          "title": "Outlier Multiple",
+          "type": "number"
+        },
+        "median_window_posts": {
+          "default": 30,
+          "minimum": 5,
+          "title": "Median Window Posts",
+          "type": "integer"
+        },
+        "freeze_baseline_on_join": {
+          "default": true,
+          "title": "Freeze Baseline On Join",
+          "type": "boolean"
+        },
+        "yt_short_views_metric": {
+          "default": "engaged_views",
+          "enum": [
+            "engaged_views",
+            "views"
+          ],
+          "title": "Yt Short Views Metric",
+          "type": "string"
+        },
+        "floor_metric": {
+          "default": "p10_views",
+          "pattern": "^p\\d{1,2}_views$",
+          "title": "Floor Metric",
+          "type": "string"
+        }
+      },
+      "title": "BaselineCfg",
+      "type": "object"
+    },
+    "BriefCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "required_fields": {
+          "default": [
+            "goal",
+            "audience",
+            "language",
+            "platforms",
+            "resources"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Fields",
+          "type": "array"
+        },
+        "channel_age_thresholds": {
+          "$ref": "#/$defs/ChannelAgeThresholds",
+          "default": {
+            "new_below": 5,
+            "established_above": 10
+          }
+        }
+      },
+      "title": "BriefCfg",
+      "type": "object"
+    },
+    "BudgetCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "max_usd_per_run": {
+          "default": 15,
+          "description": "counted at API list price, any backend",
+          "minimum": 0,
+          "title": "Max Usd Per Run",
+          "type": "number"
+        },
+        "max_usd_per_stage": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Max Usd Per Stage",
+          "type": "object"
+        }
+      },
+      "title": "BudgetCfg",
+      "type": "object"
+    },
+    "ChannelAgeThresholds": {
+      "additionalProperties": false,
+      "properties": {
+        "new_below": {
+          "default": 5,
+          "minimum": 1,
+          "title": "New Below",
+          "type": "integer"
+        },
+        "established_above": {
+          "default": 10,
+          "minimum": 1,
+          "title": "Established Above",
+          "type": "integer"
+        }
+      },
+      "title": "ChannelAgeThresholds",
+      "type": "object"
+    },
+    "CliCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "binary": {
+          "default": "claude",
+          "title": "Binary",
+          "type": "string"
+        },
+        "max_parallel": {
+          "default": 2,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Max Parallel",
+          "type": "integer"
+        },
+        "timeout_s": {
+          "default": 600,
+          "exclusiveMinimum": 0,
+          "title": "Timeout S",
+          "type": "number"
+        }
+      },
+      "title": "CliCfg",
+      "type": "object"
+    },
+    "CutReviewCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "frames_per_second": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Frames Per Second",
+          "type": "number"
+        },
+        "checks": {
+          "default": [
+            "first_3s_sound_off",
+            "captions_readable",
+            "safe_zones",
+            "slow_spots",
+            "promise_paid"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "title": "CutReviewCfg",
+      "type": "object"
+    },
+    "DedupeCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "similarity_max": {
+          "default": 0.86,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Similarity Max",
+          "type": "number"
+        },
+        "saturation_check": {
+          "default": true,
+          "title": "Saturation Check",
+          "type": "boolean"
+        }
+      },
+      "title": "DedupeCfg",
+      "type": "object"
+    },
+    "FlightCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "snapshots": {
+          "default": [
+            "1h",
+            "24h",
+            "72h",
+            "7d",
+            "14d"
+          ],
+          "items": {
+            "enum": [
+              "1h",
+              "24h",
+              "72h",
+              "7d",
+              "14d"
+            ],
+            "type": "string"
+          },
+          "title": "Snapshots",
+          "type": "array"
+        },
+        "act_only_vs_prediction": {
+          "default": true,
+          "title": "Act Only Vs Prediction",
+          "type": "boolean"
+        }
+      },
+      "title": "FlightCfg",
+      "type": "object"
+    },
+    "Gates": {
+      "additionalProperties": false,
+      "properties": {
+        "logline_one_line": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Logline One Line",
+          "type": "string"
+        },
+        "glance_one_second": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Glance One Second",
+          "type": "string"
+        },
+        "thumbnailable": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Thumbnailable",
+          "type": "string"
+        },
+        "new_viewer_ok": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "New Viewer Ok",
+          "type": "string"
+        },
+        "promise_deliverable": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Promise Deliverable",
+          "type": "string"
+        },
+        "feasible_with_resources": {
+          "default": "hard",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Feasible With Resources",
+          "type": "string"
+        },
+        "not_saturated": {
+          "default": "soft",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Not Saturated",
+          "type": "string"
+        },
+        "not_known_trivia": {
+          "default": "soft",
+          "enum": [
+            "hard",
+            "soft",
+            "off"
+          ],
+          "title": "Not Known Trivia",
+          "type": "string"
+        }
+      },
+      "title": "Gates",
+      "type": "object"
+    },
+    "Generators": {
+      "additionalProperties": false,
+      "properties": {
+        "remake": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Remake",
+          "type": "number"
+        },
+        "adapt": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Adapt",
+          "type": "number"
+        },
+        "recombine": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Recombine",
+          "type": "number"
+        },
+        "raise_ceiling": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Raise Ceiling",
+          "type": "number"
+        },
+        "crossover": {
+          "default": 0.5,
+          "minimum": 0,
+          "title": "Crossover",
+          "type": "number"
+        }
+      },
+      "title": "Generators",
+      "type": "object"
+    },
+    "IdeasCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "total_generated": {
+          "default": 300,
+          "minimum": 1,
+          "title": "Total Generated",
+          "type": "integer"
+        },
+        "pools": {
+          "default": 6,
+          "minimum": 1,
+          "title": "Pools",
+          "type": "integer"
+        },
+        "personas": {
+          "default": [
+            "skeptical_strategist",
+            "niche_superfan",
+            "casual_scroller",
+            "documentary_producer",
+            "comedian",
+            "data_journalist"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Personas",
+          "type": "array"
+        },
+        "step_by_step_reasoning": {
+          "default": true,
+          "title": "Step By Step Reasoning",
+          "type": "boolean"
+        },
+        "models": {
+          "default": [
+            "ideas_primary"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Models",
+          "type": "array"
+        },
+        "generators": {
+          "$ref": "#/$defs/Generators",
+          "default": {
+            "remake": 1.0,
+            "adapt": 1.0,
+            "recombine": 1.0,
+            "raise_ceiling": 1.0,
+            "crossover": 0.5
+          }
+        },
+        "must_cite_outlier": {
+          "default": true,
+          "title": "Must Cite Outlier",
+          "type": "boolean"
+        },
+        "mix_by_channel_age": {
+          "$ref": "#/$defs/MixByAge",
+          "default": {
+            "new": {
+              "experiment": 0.0,
+              "external": 1.0,
+              "internal": 0.0
+            },
+            "early": {
+              "experiment": 0.1,
+              "external": 0.6,
+              "internal": 0.3
+            },
+            "established": {
+              "experiment": 0.2,
+              "external": 0.4,
+              "internal": 0.4
+            }
+          }
+        }
+      },
+      "title": "IdeasCfg",
+      "type": "object"
+    },
+    "KillCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "audience_overlap_min": {
+          "default": 0.8,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audience Overlap Min",
+          "type": "number"
+        },
+        "gates": {
+          "$ref": "#/$defs/Gates",
+          "default": {
+            "logline_one_line": "hard",
+            "glance_one_second": "hard",
+            "thumbnailable": "hard",
+            "new_viewer_ok": "hard",
+            "promise_deliverable": "hard",
+            "feasible_with_resources": "hard",
+            "not_saturated": "soft",
+            "not_known_trivia": "soft"
+          }
+        },
+        "soft_penalty": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Soft Penalty",
+          "type": "number"
+        },
+        "survivors": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Survivors",
+          "type": "integer"
+        }
+      },
+      "title": "KillCfg",
+      "type": "object"
+    },
+    "LabCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "test_set_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Test Set Version"
+        },
+        "bootstrap_samples": {
+          "default": 2000,
+          "minimum": 100,
+          "title": "Bootstrap Samples",
+          "type": "integer"
+        },
+        "seeds": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Seeds",
+          "type": "integer"
+        },
+        "use_batches": {
+          "default": true,
+          "title": "Use Batches",
+          "type": "boolean"
+        },
+        "promotion": {
+          "$ref": "#/$defs/Promotion",
+          "default": {
+            "min_ci_low": 0.0,
+            "max_cost_ratio": 1.5
+          }
+        }
+      },
+      "title": "LabCfg",
+      "type": "object"
+    },
+    "LearnCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "prior": {
+          "const": "hierarchical_beta",
+          "default": "hierarchical_beta",
+          "title": "Prior",
+          "type": "string"
+        },
+        "prior_strength": {
+          "default": 10,
+          "exclusiveMinimum": 0,
+          "title": "Prior Strength",
+          "type": "number"
+        },
+        "demote_after_flops": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Demote After Flops",
+          "type": "integer"
+        },
+        "ranker_min_labels": {
+          "default": 2000,
+          "minimum": 1,
+          "title": "Ranker Min Labels",
+          "type": "integer"
+        },
+        "pool_across_tenants": {
+          "default": false,
+          "title": "Pool Across Tenants",
+          "type": "boolean"
+        }
+      },
+      "title": "LearnCfg",
+      "type": "object"
+    },
+    "Mix": {
+      "additionalProperties": false,
+      "properties": {
+        "internal": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Internal",
+          "type": "number"
+        },
+        "external": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "External",
+          "type": "number"
+        },
+        "experiment": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Experiment",
+          "type": "number"
+        }
+      },
+      "required": [
+        "internal",
+        "external",
+        "experiment"
+      ],
+      "title": "Mix",
+      "type": "object"
+    },
+    "MixByAge": {
+      "additionalProperties": false,
+      "properties": {
+        "new": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "internal": 0.0,
+            "external": 1.0,
+            "experiment": 0.0
+          }
+        },
+        "early": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "internal": 0.3,
+            "external": 0.6,
+            "experiment": 0.1
+          }
+        },
+        "established": {
+          "$ref": "#/$defs/Mix",
+          "default": {
+            "internal": 0.4,
+            "external": 0.4,
+            "experiment": 0.2
+          }
+        }
+      },
+      "title": "MixByAge",
+      "type": "object"
+    },
+    "PackagingCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "titles": {
+          "default": 12,
+          "minimum": 1,
+          "title": "Titles",
+          "type": "integer"
+        },
+        "covers_generated": {
+          "default": 8,
+          "minimum": 0,
+          "title": "Covers Generated",
+          "type": "integer"
+        },
+        "show": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Show",
+          "type": "integer"
+        },
+        "judge": {
+          "default": "vision_ensemble@1",
+          "title": "Judge",
+          "type": "string"
+        },
+        "image_provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Provider"
+        }
+      },
+      "title": "PackagingCfg",
+      "type": "object"
+    },
+    "PretestCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "methods": {
+          "default": [
+            "ig_trial_reel",
+            "paid_micro_test"
+          ],
+          "items": {
+            "enum": [
+              "ig_trial_reel",
+              "paid_micro_test",
+              "yt_test_compare"
+            ],
+            "type": "string"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "budget_per_idea_usd": {
+          "default": 20,
+          "minimum": 0,
+          "title": "Budget Per Idea Usd",
+          "type": "number"
+        },
+        "allocation": {
+          "default": "llm_prior_bandit@1",
+          "title": "Allocation",
+          "type": "string"
+        }
+      },
+      "title": "PretestCfg",
+      "type": "object"
+    },
+    "Price": {
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "description": "USD per 1M input tokens",
+          "minimum": 0,
+          "title": "Input",
+          "type": "number"
+        },
+        "output": {
+          "minimum": 0,
+          "title": "Output",
+          "type": "number"
+        },
+        "cache_read": {
+          "minimum": 0,
+          "title": "Cache Read",
+          "type": "number"
+        },
+        "cache_write": {
+          "minimum": 0,
+          "title": "Cache Write",
+          "type": "number"
+        }
+      },
+      "required": [
+        "input",
+        "output",
+        "cache_read",
+        "cache_write"
+      ],
+      "title": "Price",
+      "type": "object"
+    },
+    "Promotion": {
+      "additionalProperties": false,
+      "properties": {
+        "min_ci_low": {
+          "default": 0.0,
+          "title": "Min Ci Low",
+          "type": "number"
+        },
+        "max_cost_ratio": {
+          "default": 1.5,
+          "exclusiveMinimum": 0,
+          "title": "Max Cost Ratio",
+          "type": "number"
+        }
+      },
+      "title": "Promotion",
+      "type": "object"
+    },
+    "QueueCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "lease_s": {
+          "default": 900,
+          "description": "a claimed task returns to the queue after this",
+          "exclusiveMinimum": 0,
+          "title": "Lease S",
+          "type": "number"
+        },
+        "wait_s": {
+          "default": 0,
+          "description": "how long a stage waits for answers; 0 = enqueue and pause",
+          "minimum": 0,
+          "title": "Wait S",
+          "type": "number"
+        },
+        "poll_s": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "title": "Poll S",
+          "type": "number"
+        }
+      },
+      "title": "QueueCfg",
+      "type": "object"
+    },
+    "RankingCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "strategy": {
+          "default": "ensemble_pairwise@1",
+          "pattern": "^[a-z_]+@\\d+$",
+          "title": "Strategy",
+          "type": "string"
+        },
+        "judges": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Judges",
+          "type": "integer"
+        },
+        "swap_order": {
+          "default": true,
+          "title": "Swap Order",
+          "type": "boolean"
+        },
+        "rubric_shuffles": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Rubric Shuffles",
+          "type": "integer"
+        },
+        "hypothesis_first": {
+          "default": true,
+          "title": "Hypothesis First",
+          "type": "boolean"
+        },
+        "stacker_weights": {
+          "$ref": "#/$defs/StackerWeights",
+          "default": {
+            "pairwise": 0.4,
+            "dna_similarity": 0.3,
+            "base_rate": 0.3
+          }
+        },
+        "sampler": {
+          "default": "thompson",
+          "enum": [
+            "thompson",
+            "greedy"
+          ],
+          "title": "Sampler",
+          "type": "string"
+        },
+        "slate": {
+          "$ref": "#/$defs/Slate",
+          "default": {
+            "ideas": 5,
+            "show_killed": true,
+            "diversity_floor": "1_per_family"
+          }
+        }
+      },
+      "title": "RankingCfg",
+      "type": "object"
+    },
+    "ResearchCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "lookback_years": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Lookback Years",
+          "type": "number"
+        },
+        "channels": {
+          "$ref": "#/$defs/ResearchChannels",
+          "default": {
+            "niche": 12,
+            "adjacent": 6,
+            "masters": 3
+          }
+        },
+        "outliers_per_channel": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Outliers Per Channel",
+          "type": "integer"
+        },
+        "failed_twins_per_outlier": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Failed Twins Per Outlier",
+          "type": "integer"
+        },
+        "twin_similarity_min": {
+          "default": 0.75,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Twin Similarity Min",
+          "type": "number"
+        },
+        "sources": {
+          "default": [
+            "yt_data_api",
+            "ig_business_discovery"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "flag_paid_views": {
+          "default": true,
+          "title": "Flag Paid Views",
+          "type": "boolean"
+        }
+      },
+      "title": "ResearchCfg",
+      "type": "object"
+    },
+    "ResearchChannels": {
+      "additionalProperties": false,
+      "properties": {
+        "niche": {
+          "default": 12,
+          "minimum": 0,
+          "title": "Niche",
+          "type": "integer"
+        },
+        "adjacent": {
+          "default": 6,
+          "minimum": 0,
+          "title": "Adjacent",
+          "type": "integer"
+        },
+        "masters": {
+          "default": 3,
+          "minimum": 0,
+          "title": "Masters",
+          "type": "integer"
+        }
+      },
+      "title": "ResearchChannels",
+      "type": "object"
+    },
+    "RoleModel": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "effort": {
+          "default": "medium",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "title": "Effort",
+          "type": "string"
+        },
+        "max_tokens": {
+          "default": 16000,
+          "minimum": 256,
+          "title": "Max Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "title": "RoleModel",
+      "type": "object"
+    },
+    "ScriptsCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "frameworks": {
+          "default": [
+            "outlier_mirror",
+            "man_in_hole",
+            "hook_ending_first",
+            "challenge_stakes"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Frameworks",
+          "type": "array"
+        },
+        "show": {
+          "default": 3,
+          "minimum": 1,
+          "title": "Show",
+          "type": "integer"
+        },
+        "judge": {
+          "default": "viral_score_blind@2",
+          "title": "Judge",
+          "type": "string"
+        },
+        "ship_bar": {
+          "default": 65,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Ship Bar",
+          "type": "number"
+        },
+        "idea_min": {
+          "default": 8,
+          "maximum": 14,
+          "minimum": 0,
+          "title": "Idea Min",
+          "type": "number"
+        },
+        "max_rewrites": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Max Rewrites",
+          "type": "integer"
+        },
+        "critic_panel": {
+          "default": [
+            "core",
+            "casual",
+            "new",
+            "sound_off"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Critic Panel",
+          "type": "array"
+        }
+      },
+      "title": "ScriptsCfg",
+      "type": "object"
+    },
+    "Slate": {
+      "additionalProperties": false,
+      "properties": {
+        "ideas": {
+          "default": 5,
+          "minimum": 1,
+          "title": "Ideas",
+          "type": "integer"
+        },
+        "show_killed": {
+          "default": true,
+          "title": "Show Killed",
+          "type": "boolean"
+        },
+        "diversity_floor": {
+          "default": "1_per_family",
+          "title": "Diversity Floor",
+          "type": "string"
+        }
+      },
+      "title": "Slate",
+      "type": "object"
+    },
+    "StackerWeights": {
+      "additionalProperties": false,
+      "properties": {
+        "pairwise": {
+          "default": 0.4,
+          "minimum": 0,
+          "title": "Pairwise",
+          "type": "number"
+        },
+        "dna_similarity": {
+          "default": 0.3,
+          "minimum": 0,
+          "title": "Dna Similarity",
+          "type": "number"
+        },
+        "base_rate": {
+          "default": 0.3,
+          "minimum": 0,
+          "title": "Base Rate",
+          "type": "number"
+        }
+      },
+      "title": "StackerWeights",
+      "type": "object"
+    },
+    "StoreCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "default": "data/ve.sqlite",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "title": "StoreCfg",
+      "type": "object"
+    },
+    "WebCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "default": "127.0.0.1",
+          "title": "Host",
+          "type": "string"
+        },
+        "port": {
+          "default": 8765,
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        }
+      },
+      "title": "WebCfg",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "config_version": {
+      "title": "Config Version",
+      "type": "string"
+    },
+    "platforms": {
+      "default": [
+        "yt_long",
+        "yt_short",
+        "ig_reel"
+      ],
+      "items": {
+        "enum": [
+          "yt_long",
+          "yt_short",
+          "ig_reel"
+        ],
+        "type": "string"
+      },
+      "title": "Platforms",
+      "type": "array"
+    },
+    "baseline": {
+      "$ref": "#/$defs/BaselineCfg",
+      "default": {
+        "outlier_multiple": 3.0,
+        "median_window_posts": 30,
+        "freeze_baseline_on_join": true,
+        "yt_short_views_metric": "engaged_views",
+        "floor_metric": "p10_views"
+      }
+    },
+    "brief": {
+      "$ref": "#/$defs/BriefCfg",
+      "default": {
+        "required_fields": [
+          "goal",
+          "audience",
+          "language",
+          "platforms",
+          "resources"
+        ],
+        "channel_age_thresholds": {
+          "established_above": 10,
+          "new_below": 5
+        }
+      }
+    },
+    "research": {
+      "$ref": "#/$defs/ResearchCfg",
+      "default": {
+        "lookback_years": 2.0,
+        "channels": {
+          "adjacent": 6,
+          "masters": 3,
+          "niche": 12
+        },
+        "outliers_per_channel": 5,
+        "failed_twins_per_outlier": 2,
+        "twin_similarity_min": 0.75,
+        "sources": [
+          "yt_data_api",
+          "ig_business_discovery"
+        ],
+        "flag_paid_views": true
+      }
+    },
+    "ideas": {
+      "$ref": "#/$defs/IdeasCfg",
+      "default": {
+        "total_generated": 300,
+        "pools": 6,
+        "personas": [
+          "skeptical_strategist",
+          "niche_superfan",
+          "casual_scroller",
+          "documentary_producer",
+          "comedian",
+          "data_journalist"
+        ],
+        "step_by_step_reasoning": true,
+        "models": [
+          "ideas_primary"
+        ],
+        "generators": {
+          "adapt": 1.0,
+          "crossover": 0.5,
+          "raise_ceiling": 1.0,
+          "recombine": 1.0,
+          "remake": 1.0
+        },
+        "must_cite_outlier": true,
+        "mix_by_channel_age": {
+          "early": {
+            "experiment": 0.1,
+            "external": 0.6,
+            "internal": 0.3
+          },
+          "established": {
+            "experiment": 0.2,
+            "external": 0.4,
+            "internal": 0.4
+          },
+          "new": {
+            "experiment": 0.0,
+            "external": 1.0,
+            "internal": 0.0
+          }
+        }
+      }
+    },
+    "dedupe": {
+      "$ref": "#/$defs/DedupeCfg",
+      "default": {
+        "similarity_max": 0.86,
+        "saturation_check": true
+      }
+    },
+    "kill": {
+      "$ref": "#/$defs/KillCfg",
+      "default": {
+        "audience_overlap_min": 0.8,
+        "gates": {
+          "feasible_with_resources": "hard",
+          "glance_one_second": "hard",
+          "logline_one_line": "hard",
+          "new_viewer_ok": "hard",
+          "not_known_trivia": "soft",
+          "not_saturated": "soft",
+          "promise_deliverable": "hard",
+          "thumbnailable": "hard"
+        },
+        "soft_penalty": 0.15,
+        "survivors": 30
+      }
+    },
+    "ranking": {
+      "$ref": "#/$defs/RankingCfg",
+      "default": {
+        "strategy": "ensemble_pairwise@1",
+        "judges": 3,
+        "swap_order": true,
+        "rubric_shuffles": 2,
+        "hypothesis_first": true,
+        "stacker_weights": {
+          "base_rate": 0.3,
+          "dna_similarity": 0.3,
+          "pairwise": 0.4
+        },
+        "sampler": "thompson",
+        "slate": {
+          "diversity_floor": "1_per_family",
+          "ideas": 5,
+          "show_killed": true
+        }
+      }
+    },
+    "packaging": {
+      "$ref": "#/$defs/PackagingCfg",
+      "default": {
+        "titles": 12,
+        "covers_generated": 8,
+        "show": 3,
+        "judge": "vision_ensemble@1",
+        "image_provider": null
+      }
+    },
+    "pretest": {
+      "$ref": "#/$defs/PretestCfg",
+      "default": {
+        "enabled": false,
+        "methods": [
+          "ig_trial_reel",
+          "paid_micro_test"
+        ],
+        "budget_per_idea_usd": 20.0,
+        "allocation": "llm_prior_bandit@1"
+      }
+    },
+    "scripts": {
+      "$ref": "#/$defs/ScriptsCfg",
+      "default": {
+        "frameworks": [
+          "outlier_mirror",
+          "man_in_hole",
+          "hook_ending_first",
+          "challenge_stakes"
+        ],
+        "show": 3,
+        "judge": "viral_score_blind@2",
+        "ship_bar": 65.0,
+        "idea_min": 8.0,
+        "max_rewrites": 2,
+        "critic_panel": [
+          "core",
+          "casual",
+          "new",
+          "sound_off"
+        ]
+      }
+    },
+    "cut_review": {
+      "$ref": "#/$defs/CutReviewCfg",
+      "default": {
+        "enabled": true,
+        "frames_per_second": 2.0,
+        "checks": [
+          "first_3s_sound_off",
+          "captions_readable",
+          "safe_zones",
+          "slow_spots",
+          "promise_paid"
+        ]
+      }
+    },
+    "flight": {
+      "$ref": "#/$defs/FlightCfg",
+      "default": {
+        "snapshots": [
+          "1h",
+          "24h",
+          "72h",
+          "7d",
+          "14d"
+        ],
+        "act_only_vs_prediction": true
+      }
+    },
+    "learn": {
+      "$ref": "#/$defs/LearnCfg",
+      "default": {
+        "prior": "hierarchical_beta",
+        "prior_strength": 10.0,
+        "demote_after_flops": 3,
+        "ranker_min_labels": 2000,
+        "pool_across_tenants": false
+      }
+    },
+    "models": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RoleModel"
+      },
+      "default": {},
+      "title": "Models",
+      "type": "object"
+    },
+    "budget": {
+      "$ref": "#/$defs/BudgetCfg",
+      "default": {
+        "max_usd_per_run": 15.0,
+        "max_usd_per_stage": {}
+      }
+    },
+    "lab": {
+      "$ref": "#/$defs/LabCfg",
+      "default": {
+        "test_set_version": null,
+        "bootstrap_samples": 2000,
+        "seeds": 3,
+        "use_batches": true,
+        "promotion": {
+          "max_cost_ratio": 1.5,
+          "min_ci_low": 0.0
+        }
+      }
+    },
+    "ai": {
+      "$ref": "#/$defs/AiCfg",
+      "default": {
+        "backend": "queue",
+        "role_backends": {},
+        "repair_retries": 1,
+        "cache": true,
+        "queue": {
+          "lease_s": 900.0,
+          "poll_s": 2.0,
+          "wait_s": 0.0
+        },
+        "cli": {
+          "binary": "claude",
+          "max_parallel": 2,
+          "timeout_s": 600.0
+        },
+        "api": {
+          "fallbacks": true
+        },
+        "replay_dir": "fixtures/ai",
+        "prices": {}
+      }
+    },
+    "store": {
+      "$ref": "#/$defs/StoreCfg",
+      "default": {
+        "path": "data/ve.sqlite"
+      }
+    },
+    "web": {
+      "$ref": "#/$defs/WebCfg",
+      "default": {
+        "host": "127.0.0.1",
+        "port": 8765
+      }
+    }
+  },
+  "required": [
+    "config_version"
+  ],
+  "title": "Config",
+  "type": "object"
+}

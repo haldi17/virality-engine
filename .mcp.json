@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ve": {
+      "command": ".venv/Scripts/ve.exe",
+      "args": ["mcp"]
+    }
+  }
+}

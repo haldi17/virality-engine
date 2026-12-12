@@ -27,7 +27,9 @@ UNDERNEATH:  CONFIG REGISTRY (every number/strategy/model/prompt, layered, hashe
 | `core/schemas` | Pydantic models generated from / checked against `schemas/*.json` | everything |
 | `core/store` | Persistence (SQLite in dev, Postgres later) + artifact files; TTL enforcement | stages, lab |
 | `core/runlog` | RunRecord: config hash, strategy versions, model calls, tokens, cost, timings | stages, ai |
-| `ai/` | Model-role resolution, provider adapters, prompt loader, strategy registry, cost meter | stages, lab |
+| `ai/` | Model-role resolution, prompt loader, the AI protocol (task queue, backends, workers), strategy registry | stages, lab |
+| `mcp_server` | MCP endpoint for agent workers (Claude Code on the subscription) | queue |
+| `web/` | Web page + REST API over the queue (watch, answer, share later) | queue |
 | `connectors/` | Official API clients: YouTube Data, YouTube Analytics, Instagram Graph; outlier-tool adapters | KNOW, LEARN |
 | `stages/s00…s19` | One module per stage; pure input → output contracts | pipeline |
 | `pipeline/` | Runs stages in order for a tenant + brief; resumable; per-stage caching | CLI, API |

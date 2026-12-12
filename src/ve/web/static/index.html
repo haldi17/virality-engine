@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virality Engine</title>
+<style>
+  :root { --ink:#0a0d18; --muted:#5b6275; --line:#e3e6ef; --bg:#f6f7fb; --card:#fff;
+          --blue:#1240e0; --pale:#eef2ff; --green:#0f8a4a; --amber:#b86e00; --red:#c4302b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.2px; }
+  header .tag { font-size:12px; color:#aab3cc; }
+  header .right { margin-left:auto; font-size:12px; color:#aab3cc; }
+  main { padding:20px 24px; display:grid; gap:16px; grid-template-columns: 1fr 1.25fr; max-width:1500px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:0 0 12px; }
+  .stats { grid-column:1 / -1; display:grid; grid-template-columns:repeat(6, 1fr); gap:12px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .stat .n { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; }
+  .stat .l { font-size:12px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td.num, th.num { font-variant-numeric:tabular-nums; text-align:right; }
+  tr.click { cursor:pointer; }
+  tr.click:hover, tr.sel { background:var(--pale); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .open { background:#fff4e0; color:var(--amber); } .leased { background:var(--pale); color:var(--blue); }
+  .answered { background:#e6f6ed; color:var(--green); } .cancelled { background:#f0f0f0; color:#777; }
+  .stuck { background:#fdeceb; color:var(--red); }
+  .filters { display:flex; gap:8px; margin-bottom:10px; }
+  select, button, textarea { font:inherit; }
+  select { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { padding:6px 12px; border:1px solid var(--blue); background:var(--blue); color:#fff; border-radius:6px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--blue); }
+  pre { background:#f3f4f8; border:1px solid var(--line); border-radius:8px; padding:10px; white-space:pre-wrap; word-break:break-word; max-height:280px; overflow:auto; font-size:12.5px; margin:6px 0 14px; }
+  .label { font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+  textarea { width:100%; min-height:140px; border:1px solid var(--line); border-radius:8px; padding:10px; font-family:ui-monospace, Consolas, monospace; font-size:12.5px; }
+  .errors { color:var(--red); font-size:13px; margin:8px 0; }
+  .ok { color:var(--green); font-size:13px; margin:8px 0; }
+  .imgs img { max-width:200px; border-radius:6px; border:1px solid var(--line); margin:0 8px 8px 0; }
+  .empty { color:var(--muted); padding:20px 0; text-align:center; }
+  .help { font-size:13px; color:var(--muted); }
+  code { background:#f3f4f8; padding:1px 5px; border-radius:4px; }
+  @media (max-width: 1000px) { main { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(3,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Virality Engine</h1><span class="tag">AI work queue</span>
+  <span class="right" id="meta">loading…</span>
+</header>
+<main>
+  <section class="stats" id="stats"></section>
+
+  <section class="card">
+    <h2>Batches</h2>
+    <table><thead><tr><th>Batch</th><th class="num">Open</th><th class="num">Working</th><th class="num">Done</th><th class="num">Stuck</th><th class="num">Total</th></tr></thead>
+    <tbody id="batches"></tbody></table>
+    <h2 style="margin-top:20px">Tasks</h2>
+    <div class="filters">
+      <select id="fStatus"><option value="">All statuses</option><option>open</option><option>leased</option><option>answered</option><option>cancelled</option></select>
+      <select id="fBatch"><option value="">All batches</option></select>
+    </div>
+    <table><thead><tr><th>Task</th><th>Prompt</th><th>Status</th><th>Worker</th></tr></thead>
+    <tbody id="tasks"></tbody></table>
+  </section>
+
+  <section class="card" id="detail">
+    <h2>Task</h2>
+    <div class="empty">Pick a task to see its instructions, input, required format and answer.</div>
+    <p class="help">Workers answer tasks through MCP (a Claude Code session with <code>.mcp.json</code>),
+      through this page, or with <code>ve worker</code>. Every answer is checked against the task's format before it is accepted.</p>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let selected = null;
+
+async function j(url, opts) { const r = await fetch(url, opts); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+function pill(s) { return `<span class="pill ${esc(s)}">${esc(s)}</span>`; }
+
+async function refresh() {
+  const st = await j("/api/status");
+  const t = st.totals;
+  $("#meta").textContent = `backend: ${st.backend} · config ${st.config_hash.slice(0,10)}`;
+  $("#stats").innerHTML = [["Open", t.open], ["Working", t.leased], ["Done", t.answered], ["Stuck", t.stuck], ["Cancelled", t.cancelled], ["Total", t.total]]
+    .map(([l,n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  $("#batches").innerHTML = st.batches.length ? st.batches.map(b =>
+    `<tr class="click" data-batch="${esc(b.batch)}"><td>${esc(b.batch)}</td><td class="num">${b.open||0}</td><td class="num">${b.leased||0}</td><td class="num">${b.answered||0}</td><td class="num">${b.stuck||0}</td><td class="num">${b.total}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">No tasks yet. Run <code>ve ai ping</code> to queue a test task.</td></tr>`;
+  const fb = $("#fBatch"), cur = fb.value;
+  fb.innerHTML = `<option value="">All batches</option>` + st.batches.map(b => `<option ${b.batch===cur?"selected":""}>${esc(b.batch)}</option>`).join("");
+  document.querySelectorAll("#batches tr.click").forEach(tr => tr.onclick = () => { fb.value = tr.dataset.batch; loadTasks(); });
+  await loadTasks();
+}
+
+async function loadTasks() {
+  const q = new URLSearchParams();
+  if ($("#fStatus").value) q.set("status", $("#fStatus").value);
+  if ($("#fBatch").value) q.set("batch", $("#fBatch").value);
+  const rows = await j("/api/tasks?" + q);
+  $("#tasks").innerHTML = rows.length ? rows.map(r =>
+    `<tr class="click ${r.task_id===selected?"sel":""}" data-id="${r.task_id}"><td><code>${r.task_id.slice(0,10)}</code></td><td>${esc(r.prompt)}</td><td>${pill(r.rejections>=3&&r.status!=="answered"?"stuck":r.status)}</td><td>${esc(r.worker||"")}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">No tasks match.</td></tr>`;
+  document.querySelectorAll("#tasks tr.click").forEach(tr => tr.onclick = () => showTask(tr.dataset.id));
+}
+
+async function showTask(id) {
+  selected = id;
+  const t = await j("/api/tasks/" + id);
+  const req = t.request;
+  const imgs = (req.images||[]).map((_,i) => `<img src="/api/tasks/${id}/images/${i}" alt="image ${i+1}">`).join("");
+  const cost = t.cost ? `${t.cost.backend} · ${t.cost.model||""} · list-price $${(t.cost.usd_list??0).toFixed(4)} · billed $${(t.cost.usd_billed??0).toFixed(4)}` : "not recorded (agent worker)";
+  const answerBlock = t.status === "answered"
+    ? `<div class="label">Answer · by ${esc(t.worker)}</div><pre>${esc(JSON.stringify(t.answer, null, 2))}</pre>
+       ${t.notes ? `<div class="label">Notes</div><pre>${esc(t.notes)}</pre>` : ""}
+       <div class="label">Cost</div><pre>${esc(cost)}</pre>`
+    : `<div class="label">Answer here (JSON matching the format)</div>
+       <textarea id="ans" placeholder='{"…": "…"}'></textarea>
+       <div id="ansMsg"></div>
+       <button id="send">Submit answer</button> <button class="ghost" id="claim">Claim next in batch</button>
+       ${t.last_errors ? `<div class="errors">Last rejected answer: ${esc(t.last_errors.join("; "))}</div>` : ""}`;
+  $("#detail").innerHTML = `<h2>Task ${pill(t.status)}</h2>
+    <div class="label">Prompt · role · batch</div><pre>${esc(req.prompt)} · ${esc(req.role)} · ${esc(t.batch)}\nmodel ${esc(req.model)} · effort ${esc(req.effort)}\n${esc(id)}</pre>
+    <div class="label">Instructions</div><pre>${esc(req.system)}</pre>
+    <div class="label">Input</div><pre>${esc(req.user)}</pre>
+    ${imgs ? `<div class="label">Images</div><div class="imgs">${imgs}</div>` : ""}
+    <div class="label">Required format</div><pre>${esc(JSON.stringify(req.output_schema, null, 2))}</pre>
+    ${answerBlock}`;
+  if ($("#send")) {
+    $("#send").onclick = async () => {
+      let out;
+      try { out = JSON.parse($("#ans").value); } catch (e) { $("#ansMsg").innerHTML = `<div class="errors">Not valid JSON: ${esc(e.message)}</div>`; return; }
+      const r = await j(`/api/tasks/${id}/answer`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({output: out, worker: "web"})});
+      $("#ansMsg").innerHTML = r.accepted ? `<div class="ok">Accepted.</div>` : `<div class="errors">${r.errors.map(esc).join("<br>")}</div>`;
+      if (r.accepted) { await refresh(); showTask(id); }
+    };
+    $("#claim").onclick = async () => { await j("/api/tasks/claim", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({worker:"web", n:1, batch:t.batch})}); refresh(); };
+  }
+  loadTasks();
+}
+
+$("#fStatus").onchange = loadTasks; $("#fBatch").onchange = loadTasks;
+refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ve/ai.schema.json",
+  "title": "AI backends protocol (docs/11-ai-backends.md)",
+  "$defs": {
+    "AIRequest": {
+      "type": "object",
+      "required": ["request_id", "role", "task", "prompt", "system", "user", "output_schema", "model", "effort", "max_tokens"],
+      "properties": {
+        "request_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "role": {"type": "string"},
+        "task": {"type": "string"},
+        "prompt": {"type": "string", "pattern": "^[a-z0-9_]+/[a-z0-9_]+@[0-9]+$"},
+        "system": {"type": "string"},
+        "user": {"type": "string"},
+        "images": {"type": "array", "items": {"type": "string"}},
+        "output_schema": {"type": "object"},
+        "model": {"type": "string"},
+        "effort": {"enum": ["low", "medium", "high", "xhigh", "max"]},
+        "max_tokens": {"type": "integer", "minimum": 1},
+        "meta": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "AIResponse": {
+      "type": "object",
+      "required": ["request_id", "backend", "status"],
+      "properties": {
+        "request_id": {"type": "string"},
+        "backend": {"enum": ["queue", "claude_cli", "anthropic_api", "replay"]},
+        "model": {"type": ["string", "null"]},
+        "status": {"enum": ["ok", "refused", "invalid", "error", "pending"]},
+        "output": {},
+        "raw_text": {"type": ["string", "null"]},
+        "usage": {
+          "type": "object",
+          "properties": {
+            "input": {"type": "integer"}, "output": {"type": "integer"},
+            "cache_read": {"type": "integer"}, "cache_write": {"type": "integer"}
+          },
+          "additionalProperties": false
+        },
+        "usd_billed": {"type": ["number", "null"]},
+        "usd_list": {"type": ["number", "null"]},
+        "latency_s": {"type": ["number", "null"]},
+        "error": {"type": ["string", "null"]},
+        "retry_after_s": {"type": ["number", "null"]},
+        "attempts": {"type": "integer", "minimum": 1},
+        "from_cache": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "Answer": {
+      "type": "object",
+      "description": "What a worker submits for one task (MCP ve_submit or POST /api/tasks/{id}/answer)",
+      "required": ["task_id", "output"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "output": {},
+        "notes": {"type": "string"},
+        "worker": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

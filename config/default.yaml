@@ -120,6 +120,24 @@ budget:
   max_usd_per_run: 15
   max_usd_per_stage: {s04_ideas: 4, s07_rank: 4, s09_packaging: 3, s12_judging: 3}
 
+ai:                                # docs/11-ai-backends.md
+  backend: queue                   # queue (workers answer: Claude Code over MCP on the subscription,
+                                   #   the web page, or `ve worker`) | claude_cli | anthropic_api | replay
+  role_backends: {}                # per-role override, e.g. {vision: queue}
+  repair_retries: 1                # direct backends: invalid answer -> retry once with the errors
+  cache: true                      # same request -> stored answer, no new work
+  queue: {lease_s: 900, wait_s: 0, poll_s: 2.0}
+  cli: {binary: claude, max_parallel: 2, timeout_s: 600}   # optional worker, off by default
+  api: {fallbacks: true}           # server-side refusal fallbacks on live API calls
+  replay_dir: fixtures/ai
+  prices:                          # USD per 1M tokens, API list price (refresh from the pricing page)
+    claude-opus-5-5:   {input: 4.0, output: 20.0, cache_read: 0.20, cache_write: 5.0}
+    claude-sonnet-5-5: {input: 2.0, output: 10.0, cache_read: 0.10, cache_write: 2.5}
+    claude-haiku-5-5:  {input: 0.10, output: 0.50, cache_read: 0.01, cache_write: 0.125}
+
+store: {path: data/ve.sqlite}
+web: {host: 127.0.0.1, port: 8765}
+
 lab:
   test_set_version: null           # set when the locked set is frozen (M1)
   bootstrap_samples: 2000

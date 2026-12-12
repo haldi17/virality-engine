@@ -1,0 +1,2 @@
+[console_scripts]
+ve = ve.cli:app

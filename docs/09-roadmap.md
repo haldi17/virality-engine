@@ -4,7 +4,7 @@ Order is fixed. Each milestone ends with `reports/M<n>.md` (real numbers, honest
 
 ---
 
-## M0 · Skeleton (no AI calls)
+## M0 · Skeleton (no AI calls) — DONE 2026-12-12 (`reports/M0.md`)
 
 **Tasks**
 1. Repo layout from `docs/03`; `pyproject.toml` (uv), ruff, mypy, pytest.
@@ -22,6 +22,9 @@ Order is fixed. Each milestone ends with `reports/M<n>.md` (real numbers, honest
 - Budget guard test: a fake call past the cap is refused and the stage marked `degraded`.
 
 ## M1 · The lab (first proof)
+
+AI work goes through the task queue (`docs/11`): on the subscription, agent workers
+answer it. The API batch path is used only once a key exists (D2, D11).
 
 **Tasks**
 1. `ai/`: roles, Anthropic adapter per `docs/06` (structured outputs, effort, caching,

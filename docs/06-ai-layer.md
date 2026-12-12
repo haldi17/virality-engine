@@ -1,9 +1,13 @@
 # 06 · AI layer: roles, strategies, Claude API rules
 
+> **How AI calls are answered** (task queue, MCP, web page, subscription workers, API
+> worker) is in `docs/11-ai-backends.md`. This doc covers roles, strategies, and the rules
+> for the API backend.
+
 ## Model roles
 
 Code never names a model. It asks for a **role** (`judge`, `ideas_primary`, `vision`, …);
-`ai/roles.py` resolves it from the config `models:` block. Defaults: all roles on
+`ai/router.py` (`AI.build`) resolves it from the config `models:` block. Defaults: all roles on
 `claude-opus-5-5` (the current default Claude model). Cheaper or other-family models enter
 only as **lab challengers**; switching a default after the lab is an owner decision.
 
