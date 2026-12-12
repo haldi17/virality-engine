@@ -115,9 +115,19 @@ class Store:
                             (tenant_id, kind, record_id)).fetchone()
         return json.loads(row["record_json"]) if row else None
 
-    def purge_expired(self, now: float | None = None) -> int:
-        """Delete records past expires_at (platform retention rules, docs/08)."""
+    def list_records(self, tenant_id: str, kind: str) -> list[dict[str, Any]]:
         with self.conn() as c:
-            cur = c.execute("DELETE FROM records WHERE expires_at IS NOT NULL AND expires_at <= ?",
-                            (now if now is not None else time.time(),))
+            rows = c.execute("SELECT record_json FROM records WHERE tenant_id=? AND kind=? "
+                             "ORDER BY created_at", (tenant_id, kind)).fetchall()
+        return [json.loads(r["record_json"]) for r in rows]
+
+    def purge_expired(self, now: float | None = None) -> int:
+        """Delete records past expires_at (platform retention rules, docs/08). Records of
+        kind 'file' also delete the file they point to (e.g. downloaded thumbnails)."""
+        t = now if now is not None else time.time()
+        with self.conn() as c:
+            for row in c.execute("SELECT record_json FROM records WHERE kind='file' AND "
+                                 "expires_at IS NOT NULL AND expires_at <= ?", (t,)).fetchall():
+                Path(json.loads(row["record_json"])["path"]).unlink(missing_ok=True)
+            cur = c.execute("DELETE FROM records WHERE expires_at IS NOT NULL AND expires_at <= ?", (t,))
             return cur.rowcount

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runs · Virality Engine</title>
+<style>
+  :root { --ink:#0a0d18; --muted:#5b6275; --line:#e3e6ef; --bg:#f6f7fb; --card:#fff;
+          --blue:#1240e0; --pale:#eef2ff; --green:#0f8a4a; --amber:#b86e00; --red:#c4302b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:17px; margin:0; } header a { color:#cfd8ff; font-size:13px; }
+  header select { margin-left:auto; padding:5px 8px; border-radius:6px; border:0; font:inherit; max-width:420px; }
+  main { max-width:1300px; margin:0 auto; padding:20px 24px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:0 0 12px; }
+  .stages { display:flex; gap:8px; flex-wrap:wrap; }
+  .st { border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:130px; }
+  .st b { display:block; font-size:13px; } .st span { font-size:12px; }
+  .ok { color:var(--green); } .degraded { color:var(--amber); } .pending, .waiting { color:var(--blue); } .failed { color:var(--red); }
+  .notice { background:var(--pale); border:1px solid #cdd7ff; border-radius:8px; padding:10px 14px; font-size:13px; }
+  .notice code { background:#fff; }
+  .slate { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:14px; }
+  .idea { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:#fff; display:flex; flex-direction:column; gap:6px; }
+  .idea .title { font-size:16px; font-weight:650; line-height:1.3; }
+  .idea .thumb { font-size:13px; background:#f3f4f8; border-radius:6px; padding:6px 9px; }
+  .idea .log { color:#2a3040; }
+  .idea .why { font-size:13px; color:var(--muted); }
+  .meta { font-size:12px; color:var(--muted); display:flex; gap:10px; flex-wrap:wrap; }
+  .bar { height:6px; background:#e8ebf3; border-radius:3px; overflow:hidden; position:relative; margin-top:2px; }
+  .bar i { position:absolute; top:0; bottom:0; background:#b9c6ff; } .bar b { position:absolute; top:-2px; width:3px; height:10px; background:var(--blue); }
+  .src { font-size:12.5px; border-top:1px dashed var(--line); padding-top:6px; }
+  .src a { color:var(--blue); text-decoration:none; }
+  .actions { display:flex; gap:6px; margin-top:4px; }
+  button { font:inherit; font-size:13px; padding:5px 11px; border-radius:6px; border:1px solid var(--blue); background:#fff; color:var(--blue); cursor:pointer; }
+  button.primary { background:var(--blue); color:#fff; }
+  .labeled { font-size:12px; font-weight:600; color:var(--green); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:12px; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .kill { color:var(--red); font-size:12.5px; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; } .stats b { font-size:18px; display:block; }
+  details summary { cursor:pointer; color:var(--blue); margin:6px 0; }
+  .empty { color:var(--muted); padding:30px; text-align:center; }
+</style>
+</head>
+<body>
+<header><h1>Virality Engine</h1><a href="/">Queue</a><select id="runSel"></select></header>
+<main id="main"><div class="card empty">Loading runs…</div></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const j = async (u, o) => { const r = await fetch(u, o); if (!r.ok) throw new Error(await r.text()); return r.json(); };
+const NAMES = {s00_brief:"Brief", s02_research:"Research", s03_dna:"DNA breakdown", s04_ideas:"Ideas", s05_dedupe:"Dedupe", s06_gates:"Kill gates", s07_rank:"Rank + top 5"};
+let current = null;
+
+async function init() {
+  const runs = await j("/api/runs");
+  if (!runs.length) { $("#main").innerHTML = `<div class="card empty">No runs yet. Start one: <code>ve run new --brief briefs/business-stories.yaml</code></div>`; return; }
+  const want = new URLSearchParams(location.search).get("run") || runs[0].run_id;
+  $("#runSel").innerHTML = runs.map(r => `<option value="${r.run_id}" ${r.run_id===want?"selected":""}>${esc(r.run_id)} · ${esc(r.status)}</option>`).join("");
+  $("#runSel").onchange = e => { history.replaceState(null, "", "?run=" + e.target.value); show(e.target.value); };
+  show(want);
+}
+
+function bar(score, range) {
+  const [lo, hi] = range || [score, score];
+  return `<div class="bar"><i style="left:${lo*100}%;width:${(hi-lo)*100}%"></i><b style="left:calc(${score*100}% - 1px)"></b></div>`;
+}
+
+async function show(id) {
+  current = id;
+  const r = await j("/api/runs/" + id);
+  const o = r.outputs;
+  const labels = {}; (r.labels||[]).forEach(l => labels[l.subject_id] = l.kind);
+  const stageCards = Object.keys(NAMES).map(k => {
+    const s = o[k]; const st = s ? s.status : "not run";
+    const extra = s && s.waiting ? ` · ${s.waiting} waiting` : "";
+    return `<div class="st"><b>${NAMES[k]}</b><span class="${st}">${st}${extra}</span></div>`;
+  }).join("");
+  let html = `<section class="card"><h2>Run ${esc(id)} · ${esc(r.status)}</h2><div class="stages">${stageCards}</div>`;
+  if (r.status === "waiting") html += `<p class="notice">AI tasks are waiting in the <a href="/">queue</a>. In Claude Code opened in this folder say <b>"work the Virality Engine queue"</b>, then run <code>ve run resume ${esc(id)}</code>.</p>`;
+  const reasons = Object.entries(o).filter(([k,s]) => s && s.reasons && s.reasons.length).map(([k,s]) => `<li><b>${NAMES[k]}:</b> ${s.reasons.map(esc).join("; ")}</li>`).join("");
+  if (reasons) html += `<details><summary>Notes from the stages</summary><ul>${reasons}</ul></details>`;
+  html += `</section>`;
+
+  const res = o.s02_research && o.s02_research.output;
+  if (res && res.stats) {
+    const st = res.stats;
+    html += `<section class="card"><h2>Research</h2><div class="stats">
+      <div><b>${st.channels_kept?.niche ?? 0}</b>niche channels</div><div><b>${st.channels_kept?.adjacent ?? 0}</b>adjacent</div>
+      <div><b>${st.channels_kept?.master ?? 0}</b>masters</div><div><b>${st.videos_read ?? 0}</b>videos read</div>
+      <div><b>${st.outliers_found ?? 0}</b>outliers found</div><div><b>${st.quota_units ?? 0}</b>API units</div></div>
+      <details><summary>Outliers (${(res.outliers||[]).length})</summary><table><thead><tr><th>Title</th><th>Channel</th><th class="num">Views</th><th class="num">× median</th></tr></thead><tbody>
+      ${(res.outliers||[]).map(x => `<tr><td><a href="https://www.youtube.com/watch?v=${x.video_id}" target="_blank">${esc(x.title)}</a></td><td>${esc(x.channel_title)} <span class="meta">${esc(x.channel_class)}</span></td><td class="num">${x.views.toLocaleString()}</td><td class="num">${x.multiple}</td></tr>`).join("")}
+      </tbody></table></details></section>`;
+  }
+
+  const rank = o.s07_rank && o.s07_rank.output;
+  if (rank && rank.ranked) {
+    const outl = {}; (res?.outliers||[]).forEach(x => outl[x.video_id] = x);
+    const fam = {}; (o.s03_dna?.output?.families||[]).forEach(f => fam[f.family_id] = f.name);
+    const card = i => `<div class="idea">
+      <div class="meta"><span>#${i.rank}</span><span>${esc(fam[i.family_id] || i.family_id)}</span><span>${esc(i.generator)}</span>${i.experiment?"<span>experiment</span>":""}</div>
+      <div class="title">${esc(i.title)}</div>
+      <div class="thumb"><b>Thumbnail:</b> ${esc(i.thumbnail)}</div>
+      <div class="log">${esc(i.logline)}</div>
+      <div class="why">${esc(i.why)}</div>
+      <div class="meta"><span>rank score ${i.score.toFixed(2)} (range ${i.score_range[0].toFixed(2)}–${i.score_range[1].toFixed(2)})</span><span>won ${i.wins}/${i.wins+i.losses} comparisons</span></div>
+      ${bar(i.score, i.score_range)}
+      <div class="src">Built from: ${(i.source_outlier_ids||[]).map(v => outl[v] ? `<a href="https://www.youtube.com/watch?v=${v}" target="_blank">${esc(outl[v].title)}</a> (${outl[v].multiple}×)` : esc(v)).join(" · ") || "—"}</div>
+      <div class="actions">${labels[i.idea_id] ? `<span class="labeled">${labels[i.idea_id]}</span>` :
+        `<button class="primary" onclick="label('${i.idea_id}','pick')">Pick</button><button onclick="label('${i.idea_id}','reject')">Reject</button>`}</div></div>`;
+    const slate = rank.ranked.filter(i => rank.slate.includes(i.idea_id));
+    html += `<section class="card"><h2>Top ${slate.length} ideas</h2><p class="meta">${esc(rank.note)}. The five are drawn by sampling: mostly the strongest, at most one per family while families last, and sometimes a less-proven idea (that is how the system learns which families work).</p><div class="slate">${slate.map(card).join("")}</div></section>`;
+    html += `<section class="card"><h2>Other ranked ideas (${rank.ranked.length - slate.length})</h2><details><summary>Show</summary><div class="slate">${rank.ranked.filter(i => !rank.slate.includes(i.idea_id)).map(card).join("")}</div></details></section>`;
+    html += `<section class="card"><h2>Killed ideas (${rank.killed.length})</h2><details><summary>Show with reasons</summary><table><thead><tr><th>Idea</th><th>Why it was killed</th><th></th></tr></thead><tbody>
+      ${rank.killed.map(i => `<tr><td><b>${esc(i.title)}</b><br><span class="meta">${esc(i.logline)}</span></td><td class="kill">${(i.kill_reasons||[]).map(esc).join("<br>")}</td><td>${labels[i.idea_id] ? `<span class="labeled">${labels[i.idea_id]}</span>` : `<button onclick="label('${i.idea_id}','rescue')">Rescue</button>`}</td></tr>`).join("")}
+      </tbody></table></details></section>`;
+  }
+  $("#main").innerHTML = html;
+}
+
+async function label(ideaId, kind) {
+  const reason = kind === "pick" ? "" : (prompt(kind === "reject" ? "Why reject it? (helps the system learn)" : "Why rescue it?") || "");
+  await j(`/api/runs/${current}/labels`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({idea_id: ideaId, kind, reason})});
+  show(current);
+}
+init();
+</script>
+</body>
+</html>

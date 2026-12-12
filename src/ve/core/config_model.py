@@ -52,6 +52,16 @@ class ResearchCfg(Strict):
     twin_similarity_min: float = Field(0.75, ge=0, le=1)
     sources: list[str] = ["yt_data_api", "ig_business_discovery"]
     flag_paid_views: bool = True
+    search_queries: int = Field(16, ge=1, le=50, description="YouTube searches (100 quota units each)")
+    results_per_query: int = Field(25, ge=1, le=50)
+    candidate_channels_max: int = Field(60, ge=1)
+    min_channel_videos: int = Field(20, ge=5, description="channels with fewer uploads are skipped")
+    videos_per_channel: int = Field(100, ge=10, le=500)
+    channels_per_filter_task: int = Field(10, ge=1)
+    max_outliers: int = Field(60, ge=1, description="outliers sent to DNA breakdown")
+    twin_window_days: int = Field(120, ge=1)
+    short_max_s: int = Field(180, ge=60, description="YouTube Shorts can be up to 3 minutes")
+    min_video_age_days: int = Field(7, ge=0, description="younger videos' views haven't settled")
 
 
 class Mix(Strict):
@@ -81,6 +91,12 @@ class Generators(Strict):
     crossover: float = Field(0.5, ge=0)
 
 
+class DnaCfg(Strict):
+    outliers_per_task: int = Field(4, ge=1, le=10)
+    thumbnails: bool = True
+    families_max: int = Field(10, ge=2)
+
+
 class IdeasCfg(Strict):
     total_generated: int = Field(300, ge=1)
     pools: int = Field(6, ge=1)
@@ -89,6 +105,7 @@ class IdeasCfg(Strict):
         "documentary_producer", "comedian", "data_journalist",
     ]
     step_by_step_reasoning: bool = True
+    per_task: int = Field(25, ge=1, le=60, description="ideas asked for in one generation task")
     models: list[str] = ["ideas_primary"]
     generators: Generators = Generators()
     must_cite_outlier: bool = True
@@ -96,7 +113,9 @@ class IdeasCfg(Strict):
 
 
 class DedupeCfg(Strict):
-    similarity_max: float = Field(0.86, ge=0, le=1)
+    method: Literal["lexical", "embedding"] = "lexical"   # embedding once D4 is decided
+    similarity_max: float = Field(0.86, ge=0, le=1, description="embedding cosine")
+    lexical_max: float = Field(0.55, ge=0, le=1, description="TF-IDF cosine on logline+title")
     saturation_check: bool = True
 
 
@@ -116,6 +135,8 @@ class KillCfg(Strict):
     gates: Gates = Gates()
     soft_penalty: float = Field(0.15, ge=0, le=1)
     survivors: int = Field(30, ge=1)
+    ideas_per_task: int = Field(10, ge=1, le=30)
+    logline_max_words: int = Field(30, ge=5)
 
 
 class StackerWeights(Strict):
@@ -138,6 +159,8 @@ class RankingCfg(Strict):
     hypothesis_first: bool = True
     stacker_weights: StackerWeights = StackerWeights()
     sampler: Literal["thompson", "greedy"] = "thompson"
+    pairs_per_idea: int = Field(4, ge=1, description="opponents per idea in the pairwise tournament")
+    pairs_per_task: int = Field(5, ge=1, le=20)
     slate: Slate = Slate()
 
 
@@ -261,6 +284,7 @@ class Config(Strict):
     baseline: BaselineCfg = BaselineCfg()
     brief: BriefCfg = BriefCfg()
     research: ResearchCfg = ResearchCfg()
+    dna: DnaCfg = DnaCfg()
     ideas: IdeasCfg = IdeasCfg()
     dedupe: DedupeCfg = DedupeCfg()
     kill: KillCfg = KillCfg()

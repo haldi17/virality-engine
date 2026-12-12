@@ -1,0 +1,17 @@
+# Brief: owner's first channel (2026-12-12)
+tenant_id: acc_owner
+topic: >-
+  Stories of successful businesses: the strategy behind them and how they solved
+  the hard problems on the way (turnarounds, clever moves, near-failures).
+goal: Grow a brand-new English YouTube channel with outlier videos.
+audience: >-
+  English-speaking viewers curious about business, entrepreneurs and people who like
+  company stories; not finance professionals.
+language: en
+platforms: [yt_long]
+existing_posts: 0            # new channel
+resources:
+  on_camera: unknown         # owner to confirm: faceless (voiceover + footage) or a presenter on camera
+  footage: stock and archive footage, screenshots, simple motion graphics
+  editing: Kadre / normal editing tools
+notes: ""

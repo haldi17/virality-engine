@@ -24,12 +24,28 @@ research:
   twin_similarity_min: 0.75        # embedding cosine for "same topic"
   sources: [yt_data_api, ig_business_discovery]   # + outlier_tool_adapter when licensed
   flag_paid_views: true            # IG view_count includes paid views
+  search_queries: 16               # YouTube searches; 100 quota units each (daily quota 10,000)
+  results_per_query: 25
+  candidate_channels_max: 60       # channels sent to the relevance filter
+  min_channel_videos: 20           # too few uploads -> no reliable median
+  videos_per_channel: 100          # newest uploads read per channel (1 unit per 50)
+  channels_per_filter_task: 10
+  max_outliers: 60                 # outliers sent to DNA breakdown
+  twin_window_days: 120            # a failed twin is published within this many days of its outlier
+  short_max_s: 180                 # Shorts can be up to 3 minutes
+  min_video_age_days: 7            # younger videos' views haven't settled
+
+dna:
+  outliers_per_task: 4
+  thumbnails: true                 # the DNA judge looks at the thumbnails
+  families_max: 10
 
 ideas:
   total_generated: 300
   pools: 6
   personas: [skeptical_strategist, niche_superfan, casual_scroller, documentary_producer, comedian, data_journalist]
   step_by_step_reasoning: true
+  per_task: 25                     # ideas per generation task (300 / 25 = 12 tasks across the pools)
   models: [ideas_primary]          # add ideas_secondary (another family) when configured
   generators: {remake: 1.0, adapt: 1.0, recombine: 1.0, raise_ceiling: 1.0, crossover: 0.5}
   must_cite_outlier: true          # experiments exempt
@@ -39,7 +55,9 @@ ideas:
     established: {internal: 0.4, external: 0.4, experiment: 0.2}
 
 dedupe:
-  similarity_max: 0.86
+  method: lexical                  # embedding once an embedding model is chosen (D4)
+  similarity_max: 0.86             # embedding cosine
+  lexical_max: 0.55                # TF-IDF cosine on logline + title
   saturation_check: true
 
 kill:
@@ -55,6 +73,8 @@ kill:
     not_known_trivia: soft
   soft_penalty: 0.15
   survivors: 30
+  ideas_per_task: 10
+  logline_max_words: 30
 
 ranking:
   strategy: ensemble_pairwise@1
@@ -64,6 +84,8 @@ ranking:
   hypothesis_first: true           # lab option; effect unverified
   stacker_weights: {pairwise: 0.4, dna_similarity: 0.3, base_rate: 0.3}
   sampler: thompson
+  pairs_per_idea: 4                # opponents per idea (each pair asked in both orders)
+  pairs_per_task: 5
   slate: {ideas: 5, show_killed: true, diversity_floor: 1_per_family}
 
 packaging:

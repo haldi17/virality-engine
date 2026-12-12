@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 
 import typer
 
@@ -21,6 +22,8 @@ queue_app = typer.Typer(help="Task queue: status, list, show, cancel", no_args_i
 app.add_typer(config_app, name="config")
 app.add_typer(ai_app, name="ai")
 app.add_typer(queue_app, name="queue")
+run_app = typer.Typer(help="Runs: new, resume, show", no_args_is_help=True)
+app.add_typer(run_app, name="run")
 
 SetOpt = typer.Option(None, "--set", "-s", help="override, e.g. -s ranking.judges=5 (repeatable)")
 
@@ -147,6 +150,65 @@ def queue_show(task_id: str):
 def queue_cancel(batch: str):
     cfg = _cfg(None, None)
     typer.echo(f"cancelled {_queue(cfg).cancel_batch(batch)} task(s)")
+
+
+# ---- runs ------------------------------------------------------------------------------
+
+def _print_run(run, store):
+    from ve.pipeline.run import stage_output
+    typer.echo(f"run {run['run_id']}  status: {run['status']}  config {run['config_hash'][:10]}")
+    for st in run.get("stages", []):
+        extra = f"  waiting on {st['waiting']} task(s)" if st.get("waiting") else ""
+        typer.echo(f"  {st['stage']:<14} {st['status']:<9}{extra}")
+        for r in st.get("reasons", [])[:4]:
+            typer.echo(f"      - {r}")
+    if run["status"] == "waiting":
+        typer.echo("\nAI tasks are waiting. In Claude Code (this folder): "
+                   "\"work the Virality Engine queue\", "
+                   f"then: ve run resume {run['run_id']}")
+    rank = stage_output(store, run, "s07_rank")
+    if rank and rank["status"] in ("ok", "degraded"):
+        out = rank["output"]
+        typer.echo("\nTop ideas (rank score, not a probability yet):")
+        for i in out["ranked"]:
+            if i["idea_id"] in out["slate"]:
+                typer.echo(f"  * {i['title']}  [score {i['score']:.2f}, family {i.get('family_id')}]")
+        typer.echo(f"\n{len(out['killed'])} killed ideas with reasons; full view on the web page.")
+
+
+@run_app.command("new")
+def run_new(brief: str = typer.Option(..., help="path to a brief YAML"),
+            profile: str | None = None, set_: list[str] | None = SetOpt):
+    """Start a run for a brief and go as far as possible."""
+    import yaml
+
+    from ve.pipeline.run import create_run, resume
+    cfg = _cfg(profile, set_)
+    store = _store(cfg)
+    data = yaml.safe_load(Path(brief).read_text(encoding="utf-8"))
+    run_id = create_run(store, cfg, data)
+    _print_run(resume(store, run_id), store)
+
+
+@run_app.command("resume")
+def run_resume(run_id: str):
+    """Continue a run (after workers answered its queued tasks)."""
+    from ve.pipeline.run import resume
+    cfg = _cfg(None, None)
+    store = _store(cfg)
+    _print_run(resume(store, run_id), store)
+
+
+@run_app.command("show")
+def run_show(run_id: str | None = typer.Argument(None, help="default: latest run")):
+    from ve.pipeline.run import load_run
+    cfg = _cfg(None, None)
+    store = _store(cfg)
+    runs = store.runs(limit=1)
+    if not run_id and not runs:
+        typer.echo("no runs yet")
+        raise typer.Exit(0)
+    _print_run(load_run(store, run_id) if run_id else runs[0], store)
 
 
 # ---- servers and workers ---------------------------------------------------------------

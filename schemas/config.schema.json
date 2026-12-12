@@ -262,11 +262,29 @@
     "DedupeCfg": {
       "additionalProperties": false,
       "properties": {
+        "method": {
+          "default": "lexical",
+          "enum": [
+            "lexical",
+            "embedding"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
         "similarity_max": {
           "default": 0.86,
+          "description": "embedding cosine",
           "maximum": 1,
           "minimum": 0,
           "title": "Similarity Max",
+          "type": "number"
+        },
+        "lexical_max": {
+          "default": 0.55,
+          "description": "TF-IDF cosine on logline+title",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lexical Max",
           "type": "number"
         },
         "saturation_check": {
@@ -276,6 +294,31 @@
         }
       },
       "title": "DedupeCfg",
+      "type": "object"
+    },
+    "DnaCfg": {
+      "additionalProperties": false,
+      "properties": {
+        "outliers_per_task": {
+          "default": 4,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Outliers Per Task",
+          "type": "integer"
+        },
+        "thumbnails": {
+          "default": true,
+          "title": "Thumbnails",
+          "type": "boolean"
+        },
+        "families_max": {
+          "default": 10,
+          "minimum": 2,
+          "title": "Families Max",
+          "type": "integer"
+        }
+      },
+      "title": "DnaCfg",
       "type": "object"
     },
     "FlightCfg": {
@@ -470,6 +513,14 @@
           "title": "Step By Step Reasoning",
           "type": "boolean"
         },
+        "per_task": {
+          "default": 25,
+          "description": "ideas asked for in one generation task",
+          "maximum": 60,
+          "minimum": 1,
+          "title": "Per Task",
+          "type": "integer"
+        },
         "models": {
           "default": [
             "ideas_primary"
@@ -553,6 +604,19 @@
           "default": 30,
           "minimum": 1,
           "title": "Survivors",
+          "type": "integer"
+        },
+        "ideas_per_task": {
+          "default": 10,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Ideas Per Task",
+          "type": "integer"
+        },
+        "logline_max_words": {
+          "default": 30,
+          "minimum": 5,
+          "title": "Logline Max Words",
           "type": "integer"
         }
       },
@@ -907,6 +971,20 @@
           "title": "Sampler",
           "type": "string"
         },
+        "pairs_per_idea": {
+          "default": 4,
+          "description": "opponents per idea in the pairwise tournament",
+          "minimum": 1,
+          "title": "Pairs Per Idea",
+          "type": "integer"
+        },
+        "pairs_per_task": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Pairs Per Task",
+          "type": "integer"
+        },
         "slate": {
           "$ref": "#/$defs/Slate",
           "default": {
@@ -970,6 +1048,74 @@
           "default": true,
           "title": "Flag Paid Views",
           "type": "boolean"
+        },
+        "search_queries": {
+          "default": 16,
+          "description": "YouTube searches (100 quota units each)",
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Search Queries",
+          "type": "integer"
+        },
+        "results_per_query": {
+          "default": 25,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Results Per Query",
+          "type": "integer"
+        },
+        "candidate_channels_max": {
+          "default": 60,
+          "minimum": 1,
+          "title": "Candidate Channels Max",
+          "type": "integer"
+        },
+        "min_channel_videos": {
+          "default": 20,
+          "description": "channels with fewer uploads are skipped",
+          "minimum": 5,
+          "title": "Min Channel Videos",
+          "type": "integer"
+        },
+        "videos_per_channel": {
+          "default": 100,
+          "maximum": 500,
+          "minimum": 10,
+          "title": "Videos Per Channel",
+          "type": "integer"
+        },
+        "channels_per_filter_task": {
+          "default": 10,
+          "minimum": 1,
+          "title": "Channels Per Filter Task",
+          "type": "integer"
+        },
+        "max_outliers": {
+          "default": 60,
+          "description": "outliers sent to DNA breakdown",
+          "minimum": 1,
+          "title": "Max Outliers",
+          "type": "integer"
+        },
+        "twin_window_days": {
+          "default": 120,
+          "minimum": 1,
+          "title": "Twin Window Days",
+          "type": "integer"
+        },
+        "short_max_s": {
+          "default": 180,
+          "description": "YouTube Shorts can be up to 3 minutes",
+          "minimum": 60,
+          "title": "Short Max S",
+          "type": "integer"
+        },
+        "min_video_age_days": {
+          "default": 7,
+          "description": "younger videos' views haven't settled",
+          "minimum": 0,
+          "title": "Min Video Age Days",
+          "type": "integer"
         }
       },
       "title": "ResearchCfg",
@@ -1248,7 +1394,25 @@
           "yt_data_api",
           "ig_business_discovery"
         ],
-        "flag_paid_views": true
+        "flag_paid_views": true,
+        "search_queries": 16,
+        "results_per_query": 25,
+        "candidate_channels_max": 60,
+        "min_channel_videos": 20,
+        "videos_per_channel": 100,
+        "channels_per_filter_task": 10,
+        "max_outliers": 60,
+        "twin_window_days": 120,
+        "short_max_s": 180,
+        "min_video_age_days": 7
+      }
+    },
+    "dna": {
+      "$ref": "#/$defs/DnaCfg",
+      "default": {
+        "outliers_per_task": 4,
+        "thumbnails": true,
+        "families_max": 10
       }
     },
     "ideas": {
@@ -1265,6 +1429,7 @@
           "data_journalist"
         ],
         "step_by_step_reasoning": true,
+        "per_task": 25,
         "models": [
           "ideas_primary"
         ],
@@ -1298,7 +1463,9 @@
     "dedupe": {
       "$ref": "#/$defs/DedupeCfg",
       "default": {
+        "method": "lexical",
         "similarity_max": 0.86,
+        "lexical_max": 0.55,
         "saturation_check": true
       }
     },
@@ -1317,7 +1484,9 @@
           "thumbnailable": "hard"
         },
         "soft_penalty": 0.15,
-        "survivors": 30
+        "survivors": 30,
+        "ideas_per_task": 10,
+        "logline_max_words": 30
       }
     },
     "ranking": {
@@ -1334,6 +1503,8 @@
           "pairwise": 0.4
         },
         "sampler": "thompson",
+        "pairs_per_idea": 4,
+        "pairs_per_task": 5,
         "slate": {
           "diversity_floor": "1_per_family",
           "ideas": 5,

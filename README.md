@@ -12,6 +12,7 @@ platform-format's median) on YouTube and Instagram. It does not predict single v
 | Design, evidence, plan | done (`docs/`) |
 | **M0 skeleton** | config (layered, typed, hashed), schemas, SQLite store, cost meter + budget guard, statistics (median/floor, hierarchical Beta, Bradley–Terry, Thompson slate, bootstrap): built + tested |
 | **AI protocol** | task queue + MCP server + web page + workers. The subscription works today; the API backend is written (off until a key exists). Built + tested |
+| **Ideas pipeline (S0–S7)** | brief → research (YouTube Data API) → DNA (with thumbnails) → 300 ideas → dedupe → kill gates → pairwise rank → top 5, resumable, every AI step through the queue; web page `/runs` to pick/reject/rescue. Built + tested end to end with a fake YouTube and a fake worker |
 | M1 lab | next |
 
 ## Run it (Windows, Python 3.12)
@@ -29,6 +30,22 @@ py -3.12 -m venv .venv
 ```
 
 The AI protocol in one picture is at the top of `docs/11-ai-backends.md`.
+
+## A real run (first case: `briefs/business-stories.yaml`)
+
+1. Get a YouTube Data API key (Google Cloud Console → new project → enable
+   "YouTube Data API v3" → Credentials → API key) and put one line in `.env` here:
+   `YOUTUBE_API_KEY=...` (git-ignored). A run uses about 2,000–3,000 of the free
+   10,000 daily units.
+2. `ve run new --brief briefs/business-stories.yaml` — runs until AI work is needed.
+3. In Claude Code opened in this folder: "work the Virality Engine queue".
+4. `ve run resume <run_id>` — repeat 3–4 until the run says `done`
+   (about six rounds: plan, channel sort, DNA, ideas, gates, ranking).
+5. `ve serve` → http://127.0.0.1:8765/runs : top 5 with the outliers they came from,
+   every ranked idea, every killed idea with its reasons; Pick / Reject / Rescue.
+
+Scores are rank scores, not probabilities, until the lab and real results calibrate them.
+Platform data (research, DNA, thumbnails) expires after 30 days: `ve purge`.
 
 ## Read in this order
 

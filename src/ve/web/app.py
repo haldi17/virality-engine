@@ -37,6 +37,13 @@ class ReleaseBody(BaseModel):
     reason: str = ""
 
 
+class LabelBody(BaseModel):
+    idea_id: str
+    kind: str  # pick | reject | rescue
+    reason: str = ""
+    by: str = "owner"
+
+
 def create_app(cfg: Config | None = None, store: Store | None = None) -> FastAPI:
     cfg = cfg or resolve()
     store = store or Store(ROOT / cfg.store.path)
@@ -87,9 +94,41 @@ def create_app(cfg: Config | None = None, store: Store | None = None) -> FastAPI
     def release(task_id: str, body: ReleaseBody) -> dict[str, Any]:
         return {"released": queue.release(task_id, body.reason)}
 
+    @app.get("/runs", response_class=HTMLResponse)
+    def runs_page() -> str:
+        return (STATIC / "runs.html").read_text(encoding="utf-8")
+
     @app.get("/api/runs")
     def runs() -> list[dict[str, Any]]:
-        return store.runs()
+        return [{k: r.get(k) for k in ("run_id", "status", "config_hash", "created_at", "updated_at",
+                                       "stages", "usd_list_total")} | {"topic": r["brief"].get("topic")}
+                for r in store.runs()]
+
+    @app.get("/api/runs/{run_id}")
+    def run_detail(run_id: str) -> dict[str, Any]:
+        from ve.pipeline.run import STAGES, load_run, stage_output
+        try:
+            run = load_run(store, run_id)
+        except KeyError:
+            raise HTTPException(404, "run not found") from None
+        run.pop("resolved_config", None)
+        run["outputs"] = {name: stage_output(store, run, name) for name, _ in STAGES}
+        run["labels"] = [l for l in store.list_records(run["tenant_id"], "label")
+                         if l.get("run_id") == run_id]
+        return run
+
+    @app.post("/api/runs/{run_id}/labels")
+    def add_label(run_id: str, body: LabelBody) -> dict[str, Any]:
+        import time
+
+        from ve.pipeline.run import load_run
+        if body.kind not in ("pick", "reject", "rescue"):
+            raise HTTPException(400, "kind must be pick, reject or rescue")
+        run = load_run(store, run_id)
+        rec = {"run_id": run_id, "kind": body.kind, "subject_id": body.idea_id,
+               "reason": body.reason, "by": body.by, "at": time.time()}
+        store.put(run["tenant_id"], "label", f"{run_id}:{body.idea_id}:{body.kind}", rec)
+        return {"saved": True}
 
     @app.get("/api/config")
     def config() -> dict[str, Any]:
