@@ -7,13 +7,16 @@ platform-format's median) on YouTube and Instagram. It does not predict single v
 
 ## Status
 
+> **Next agent: start with [`STATUS.md`](STATUS.md)** (where we are, the first real case, next tasks).
+
 | Part | State |
 |---|---|
 | Design, evidence, plan | done (`docs/`) |
 | **M0 skeleton** | config (layered, typed, hashed), schemas, SQLite store, cost meter + budget guard, statistics (median/floor, hierarchical Beta, Bradley–Terry, Thompson slate, bootstrap): built + tested |
 | **AI protocol** | task queue + MCP server + web page + workers. The subscription works today; the API backend is written (off until a key exists). Built + tested |
 | **Ideas pipeline (S0–S7)** | brief → research (YouTube Data API) → DNA (with thumbnails) → 300 ideas → dedupe → kill gates → pairwise rank → top 5, resumable, every AI step through the queue; web page `/runs` to pick/reject/rescue. Built + tested end to end with a fake YouTube and a fake worker |
-| M1 lab | next |
+| First real run (business-stories channel) | waiting for the owner's YouTube API key |
+| M1 lab | next after the first run |
 
 ## Run it (Windows, Python 3.12)
 

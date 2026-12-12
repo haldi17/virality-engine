@@ -43,7 +43,7 @@ answer it. The API batch path is used only once a key exists (D2, D11).
 - `reports/M1.md` answers plainly: does any strategy beat 50% on B1 with CI excluding 55%?
   Which input matters most? Cost per 100 judgments?
 
-## M2 · Know + Decide (S0–S8)
+## M2 · Know + Decide (S0–S8) — PART 1 BUILT 2026-12-12 (S0, S2–S7, run page; see `STATUS.md` for what is missing)
 
 **Tasks:** connectors (YT Data/Analytics, IG Graph — sandbox/test accounts), S0–S8 per
 `docs/04`, TTL purge job, B4 time-travel benchmark, B5 capture UI (CLI is fine).
