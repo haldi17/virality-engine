@@ -32,6 +32,10 @@ the registry (`docs/06-ai-layer.md`).
   channel, similar topic by embedding, < median). Instagram via Business Discovery; flag
   `possibly_paid` when the account runs ads or view spikes look boosted (view_count includes
   paid).
+  YouTube: with `match_language`, channels whose recent videos are mostly spoken in another
+  language are dropped before the relevance filter, and other-language videos are left out
+  of medians; with `skip_paid_promotion`, creator-declared paid promotions can't be
+  outliers or twins (they still count toward the median).
 - **Out:** `Outlier` records (+ twins). AI only proposes candidate channels; numbers come
   from APIs. **Respect TTLs** (`docs/08`).
 
@@ -39,7 +43,9 @@ the registry (`docs/06-ai-layer.md`).
 - **In:** outliers + twins (transcripts, thumbnails, first frames).
 - **Does:** extracts per video: concept motif, title pattern, cover/thumbnail composition,
   first line, story shape, length band, ending, emotion, send reason, why it beat *that*
-  channel, and **what differs from its failed twins**. Groups into **DNA families** by
+  channel, and **what differs from its failed twins**; plus `transferable`: could this
+  channel, with the brief's resources, make its own version (no presenter, no TV clips,
+  on topic)? S4 only cites transferable outliers and families that have one. Groups into **DNA families** by
   embedding (+ LLM naming).
 - **Strategy default:** `retrieval_grounded` + vision for images; JSON via structured output.
 - **Out:** `Outlier.dna`, `DnaFamily`.

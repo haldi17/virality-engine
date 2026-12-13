@@ -1116,6 +1116,18 @@
           "minimum": 0,
           "title": "Min Video Age Days",
           "type": "integer"
+        },
+        "match_language": {
+          "default": true,
+          "description": "skip videos (and channels) whose spoken language is known and is not the brief's language",
+          "title": "Match Language",
+          "type": "boolean"
+        },
+        "skip_paid_promotion": {
+          "default": true,
+          "description": "creator-declared paid promotions can't be outliers: their views may be bought",
+          "title": "Skip Paid Promotion",
+          "type": "boolean"
         }
       },
       "title": "ResearchCfg",
@@ -1404,7 +1416,9 @@
         "max_outliers": 60,
         "twin_window_days": 120,
         "short_max_s": 180,
-        "min_video_age_days": 7
+        "min_video_age_days": 7,
+        "match_language": true,
+        "skip_paid_promotion": true
       }
     },
     "dna": {

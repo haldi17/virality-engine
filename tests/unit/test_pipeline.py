@@ -23,6 +23,7 @@ CHANNELS = {  # id -> (kind, title)
     "UCniche1": ("niche", "Company Stories"), "UCniche2": ("niche", "Business Casefiles"),
     "UCniche3": ("niche", "Startup Turnarounds"), "UCadj1": ("adjacent", "Money Explained"),
     "UCmaster1": ("master", "Story Masters"), "UCoff1": ("off", "Cat Videos Daily"),
+    "UChindi1": ("niche", "Business Kahaniyan"),  # on topic, but spoken in Hindi: dropped before the filter
 }
 WORDS = ["airline", "bakery", "bank", "brewery", "camera", "candy", "chip", "coffee", "cola", "cruise", "denim", "drone", "energy", "furniture", "game", "glasses", "grocery", "guitar", "hotel", "insurance", "jeans", "ketchup", "laptop", "lego", "mattress", "motorbike", "newspaper", "noodle", "oil", "paint", "pen", "phone", "pizza", "printer", "radio", "razor", "rental", "robot", "satellite", "shoe", "soap", "soda", "software", "sneaker", "spice", "steel", "stream", "tea", "telecom", "tire", "toy", "train", "tractor", "umbrella", "vacuum", "vitamin", "watch", "water", "wine", "yogurt", "zipper"]
 
@@ -59,9 +60,12 @@ class FakeTransport:
                 items.append({"id": vid, "snippet": {
                     "channelId": c, "channelTitle": CHANNELS[c][1], "publishedAt": pub,
                     "title": f"How the {WORDS[i % len(WORDS)]} company {['won', 'failed', 'came back'][i % 3]} ({c})",
-                    "thumbnails": {"high": {"url": f"https://img/{vid}.jpg"}}},
+                    "thumbnails": {"high": {"url": f"https://img/{vid}.jpg"}},
+                    "defaultAudioLanguage": "hi" if c == "UChindi1" else "en-GB"},
                     "statistics": {"viewCount": str(60000 if i % 6 == 0 else 10000 + i * 10)},
-                    "contentDetails": {"duration": "PT14M"}})
+                    "contentDetails": {"duration": "PT14M"},
+                    # UCniche1's newest outlier is a declared paid promotion: never an outlier
+                    "paidProductPlacementDetails": {"hasPaidProductPlacement": vid == "UCniche1_v0"}})
             return {"items": items}
         raise AssertionError(endpoint)
 
@@ -89,7 +93,9 @@ def answer(task):
         return {"videos": [{"video_id": v, "concept_motif": "underdog wins", "title_pattern": "How [X] won",
                             "thumbnail_composition": "logo vs giant", "story_shape": "rise",
                             "emotion": "awe", "curiosity_gap": "how?", "audience_breadth": "broad",
-                            "why_beat_channel": "bigger stakes", "diff_vs_twins": "clear villain"}
+                            "why_beat_channel": "bigger stakes", "diff_vs_twins": "clear villain",
+                            # the adjacent channel's videos need a presenter we don't have
+                            "transferable": not v.startswith("UCadj1"), "transfer_note": "fake"}
                            for v in _ids(r'"video_id": "([^"]+)"', text)]}
     if t == "s03.families":
         ids = _ids(r'"video_id": "([^"]+)"', text)
@@ -175,6 +181,10 @@ def test_full_run_waits_on_the_queue_then_finishes(small_cfg, store):
     res = stage_output(store, run, "s02_research")["output"]
     assert res["stats"]["channels_kept"] == {"niche": 3, "adjacent": 1, "master": 1}
     assert all(o["channel_id"] != "UCoff1" for o in res["outliers"])  # off-topic never read
+    assert res["stats"]["channels_other_language"] == 1
+    assert all(o["channel_id"] != "UChindi1" for o in res["outliers"])
+    assert "UCniche1_v0" not in {o["video_id"] for o in res["outliers"]}  # paid promotion
+    assert any(o["channel_id"] == "UCadj1" for o in res["outliers"])
     assert all(o["multiple"] >= 3 for o in res["outliers"])
     assert all(o["twins"] and all(t["views"] < o["channel_median"] for t in o["twins"]) for o in res["outliers"])
 
@@ -183,6 +193,8 @@ def test_full_run_waits_on_the_queue_then_finishes(small_cfg, store):
     assert (store.path.parent / "thumbs" / "acc_test").exists()
 
     ideas = stage_output(store, run, "s04_ideas")["output"]
+    assert ideas["ideas"] and not any(c.startswith("UCadj1") for i in ideas["ideas"]
+                                      for c in i["source_outlier_ids"])  # not transferable
     assert ideas["dropped"] and all("cites no real outlier" in d["reason"] for d in ideas["dropped"])
     dd = stage_output(store, run, "s05_dedupe")["output"]
     assert dd["stats"]["merged"] >= 4  # one exact duplicate per batch
@@ -234,6 +246,25 @@ def test_find_outliers_uses_own_channel_median(cfg):
     assert [o["video_id"] for o in out] == ["v99"]
     assert out[0]["multiple"] == 3.0
     assert find_outliers(vids, {"yt_short"}, cfg, NOW) == []  # 10-minute videos are not Shorts
+
+
+def test_language_and_paid_promotion_filters(cfg):
+    from ve.connectors.youtube import Video
+    from ve.stages.s02_research import language_matches
+
+    assert language_matches("en-GB", "en") and language_matches(None, "en")
+    assert not language_matches("hi", "en")
+
+    def v(i, views, lang="en", paid=False):
+        pub = (NOW - dt.timedelta(days=20 + i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        return Video(video_id=f"v{i}", channel_id="c", channel_title="C", title=f"t {i}",
+                     description="", published_at=pub, duration_s=600, views=views, likes=None,
+                     comments=None, thumbnail_url=None, audio_language=lang, paid_promotion=paid)
+    base = [v(i, 1000) for i in range(20)]
+    assert find_outliers(base + [v(99, 9000, paid=True)], {"yt_long"}, cfg, NOW, "en") == []
+    assert find_outliers(base + [v(99, 9000, lang="hi")], {"yt_long"}, cfg, NOW, "en") == []
+    assert [o["video_id"] for o in find_outliers(base + [v(99, 9000, lang="en-US")],
+                                                 {"yt_long"}, cfg, NOW, "en")] == ["v99"]
 
 
 def test_logline_gate():

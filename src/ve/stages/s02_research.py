@@ -45,8 +45,18 @@ def _age_days(v: Video, now: dt.datetime) -> float:
     return (now - pub).total_seconds() / 86400
 
 
-def find_outliers(videos: list[Video], formats: set[str], cfg, now: dt.datetime) -> list[dict[str, Any]]:
-    """Per channel and format: median of settled videos, outliers, failed twins."""
+def language_matches(audio: str | None, lang: str) -> bool:
+    """'en-GB' matches 'en'. Unknown audio language counts as a match (many videos don't say)."""
+    if not audio:
+        return True
+    return audio.lower().split("-")[0] == lang.lower().split("-")[0]
+
+
+def find_outliers(videos: list[Video], formats: set[str], cfg, now: dt.datetime,
+                  language: str | None = None) -> list[dict[str, Any]]:
+    """Per channel and format: median of settled videos, outliers, failed twins.
+    Videos in another spoken language are left out entirely (they belong to another audience);
+    paid promotions still count toward the median but can't be outliers or twins."""
     r, b = cfg.research, cfg.baseline
     lookback_days = r.lookback_years * 365
     out: list[dict[str, Any]] = []
@@ -58,6 +68,8 @@ def find_outliers(videos: list[Video], formats: set[str], cfg, now: dt.datetime)
         age = _age_days(v, now)
         if age < r.min_video_age_days or age > lookback_days:
             continue
+        if language and r.match_language and not language_matches(v.audio_language, language):
+            continue
         by_key.setdefault((v.channel_id, fmt), []).append(v)
     for (_, fmt), vids in by_key.items():
         if len(vids) < r.min_channel_videos // 2:
@@ -65,9 +77,10 @@ def find_outliers(videos: list[Video], formats: set[str], cfg, now: dt.datetime)
         med = statistics.median(v.views for v in vids)
         if med <= 0:
             continue
-        hits = sorted((v for v in vids if v.views >= b.outlier_multiple * med),
+        eligible = [v for v in vids if not (r.skip_paid_promotion and v.paid_promotion)]
+        hits = sorted((v for v in eligible if v.views >= b.outlier_multiple * med),
                       key=lambda v: v.views, reverse=True)[: r.outliers_per_channel]
-        flops = [v for v in vids if v.views < med]
+        flops = [v for v in eligible if v.views < med]
         sims = cosine_matrix([v.title for v in hits + flops]) if hits and flops else None
         for i, h in enumerate(hits):
             twins = []
@@ -137,11 +150,19 @@ def run(ctx: Ctx) -> StageResult:
                 hits[ch] += 100
         cand_ids = [c for c, _ in hits.most_common(r.candidate_channels_max)]
         channels = [c for c in yt.channels(cand_ids) if c.video_count >= r.min_channel_videos]
-        # sample titles for the relevance filter: 5 newest uploads per channel
+        # sample titles for the relevance filter: 5 newest uploads per channel; their spoken
+        # language also drops channels made for another-language audience before any AI work
+        other_language: list[str] = []
         for c in channels:
             if c.uploads_playlist:
                 ids = yt.upload_ids(c.uploads_playlist, 5)
-                sample_titles[c.channel_id] = [v.title for v in yt.videos(ids)]
+                sample = yt.videos(ids)
+                sample_titles[c.channel_id] = [v.title for v in sample]
+                known = [v.audio_language for v in sample if v.audio_language]
+                if (r.match_language and known
+                        and sum(not language_matches(a, lang) for a in known) > len(known) / 2):
+                    other_language.append(c.channel_id)
+        channels = [c for c in channels if c.channel_id not in other_language]
     except YouTubeError as exc:
         return StageResult(status="failed", output={"plan": plan}, reasons=[str(exc)])
 
@@ -177,7 +198,7 @@ def run(ctx: Ctx) -> StageResult:
                     continue
                 vids = yt.videos(yt.upload_ids(c.uploads_playlist, r.videos_per_channel))
                 videos_read += len(vids)
-                for o in find_outliers(vids, formats, ctx.cfg, now):
+                for o in find_outliers(vids, formats, ctx.cfg, now, language=lang):
                     o["channel_class"] = kind
                     o["channel_subscribers"] = c.subscribers
                     outliers.append(o)
@@ -197,6 +218,7 @@ def run(ctx: Ctx) -> StageResult:
         "plan": plan, "channels": channel_rows, "outliers": outliers,
         "stats": {"channels_found": len(hits), "channels_checked": len(channels),
                   "channels_kept": {k: len(v) for k, v in keep.items()}, "videos_read": videos_read,
+                  "channels_other_language": len(other_language),
                   "outliers_found": outliers_found, "outliers_kept": len(outliers),
                   "quota_units": yt.units_used,
                   "base_rate_global": round(outliers_found / videos_read, 4) if videos_read else None},

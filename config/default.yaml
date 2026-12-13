@@ -34,6 +34,9 @@ research:
   twin_window_days: 120            # a failed twin is published within this many days of its outlier
   short_max_s: 180                 # Shorts can be up to 3 minutes
   min_video_age_days: 7            # younger videos' views haven't settled
+  match_language: true             # skip videos/channels whose spoken language isn't the brief's
+                                   # (YouTube's defaultAudioLanguage; unknown counts as a match)
+  skip_paid_promotion: true        # creator-declared paid promotions can't be outliers
 
 dna:
   outliers_per_task: 4

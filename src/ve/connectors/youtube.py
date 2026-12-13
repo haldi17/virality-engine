@@ -50,6 +50,8 @@ class Video:
     likes: int | None
     comments: int | None
     thumbnail_url: str | None
+    audio_language: str | None = None   # snippet.defaultAudioLanguage, e.g. "en", "en-GB", "hi"
+    paid_promotion: bool = False        # creator-declared paid product placement
 
     @property
     def is_short(self) -> bool:
@@ -154,7 +156,7 @@ class YouTube:
         ids = list(dict.fromkeys(ids))
         out: list[Video] = []
         for i in range(0, len(ids), 50):
-            data = self._get("videos", {"part": "snippet,statistics,contentDetails",
+            data = self._get("videos", {"part": "snippet,statistics,contentDetails,paidProductPlacementDetails",
                                         "id": ",".join(ids[i:i + 50]), "maxResults": 50})
             for v in data.get("items", []):
                 sn, st = v["snippet"], v.get("statistics", {})
@@ -169,5 +171,7 @@ class YouTube:
                     likes=int(st["likeCount"]) if "likeCount" in st else None,
                     comments=int(st["commentCount"]) if "commentCount" in st else None,
                     thumbnail_url=thumb,
+                    audio_language=sn.get("defaultAudioLanguage"),
+                    paid_promotion=bool(v.get("paidProductPlacementDetails", {}).get("hasPaidProductPlacement")),
                 ))
         return out

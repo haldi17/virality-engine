@@ -24,7 +24,9 @@ def run(ctx: Ctx) -> StageResult:
     dna = ctx.outputs["s03_dna"]
     ic = ctx.cfg.ideas
     outliers = {o["video_id"]: o for o in research["outliers"]}
-    families = dna["families"]
+    usable = {vid for vid, d in dna["dna"].items() if d.get("transferable", True)}
+    # a family whose members we can't make (presenter-led, TV clips, off-topic) can't steer ideas
+    families = [f for f in dna["families"] if usable & set(f["member_ids"])] or dna["families"]
 
     gens = ic.generators.model_dump()
     if brief["channel_age_stage"] == "new":
@@ -36,7 +38,8 @@ def run(ctx: Ctx) -> StageResult:
                      "class": o["channel_class"], "multiple": o["multiple"],
                      "family_id": dna["dna"].get(vid, {}).get("family_id"),
                      "concept_motif": dna["dna"].get(vid, {}).get("concept_motif")}
-                    for vid, o in outliers.items() if vid in dna["dna"]]
+                    for vid, o in outliers.items()
+                    if vid in usable]
     fam_rows = [{"family_id": f["family_id"], "name": f["name"], "recipe": f["recipe"],
                  "members": len(f["member_ids"])} for f in families]
     n_tasks = max(1, math.ceil(ic.total_generated / ic.per_task))

@@ -62,6 +62,10 @@ class ResearchCfg(Strict):
     twin_window_days: int = Field(120, ge=1)
     short_max_s: int = Field(180, ge=60, description="YouTube Shorts can be up to 3 minutes")
     min_video_age_days: int = Field(7, ge=0, description="younger videos' views haven't settled")
+    match_language: bool = Field(True, description="skip videos (and channels) whose spoken language "
+                                 "is known and is not the brief's language")
+    skip_paid_promotion: bool = Field(True, description="creator-declared paid promotions can't be "
+                                      "outliers: their views may be bought")
 
 
 class Mix(Strict):

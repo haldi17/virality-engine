@@ -43,6 +43,7 @@ def run(ctx: Ctx) -> StageResult:
     brief = ctx.outputs["s00_brief"]["brief"]
     outliers: list[dict[str, Any]] = research["outliers"]
     niche = brief.get("topic", "")
+    resources = json.dumps(brief.get("resources") or {}, ensure_ascii=False)
 
     reqs = []
     for batch in chunks(outliers, ctx.cfg.dna.outliers_per_task):
@@ -66,8 +67,9 @@ def run(ctx: Ctx) -> StageResult:
             items.append(entry)
         note = (f"{len(images)} thumbnail images are attached, numbered in the order listed above."
                 if images else "No thumbnail images are attached; write 'not seen' for thumbnail_composition.")
-        reqs.append(ctx.ai.build("s03/dna@1", task="s03.dna", meta=ctx.meta(STAGE), images=images,
-                                 values={"niche": niche, "items": json.dumps(items, ensure_ascii=False, indent=1),
+        reqs.append(ctx.ai.build("s03/dna@2", task="s03.dna", meta=ctx.meta(STAGE), images=images,
+                                 values={"niche": niche, "resources": resources,
+                                         "items": json.dumps(items, ensure_ascii=False, indent=1),
                                          "image_note": note}))
     asked = ask_all(ctx, reqs, STAGE)
     if asked.pending:
