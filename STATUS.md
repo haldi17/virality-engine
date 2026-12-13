@@ -44,8 +44,17 @@ The YouTube key is in `.env` (git-ignored). **Never search the owner's files for
   dropped; **only 36 outliers left, many off-topic** (Japan culture, Indian politics,
   Jensen Huang interviews). The big English business channels (Company Man, Business
   Casual, ColdFusion, Modern MBA) post too few Shorts for a median, so they give nothing.
-  Next: Shorts-specific search (e.g. "business story #shorts"), more niche channels, maybe
-  a Shorts-from-long-channels fallback.
+  Run 3 is superseded (its 9 DNA tasks are still open in the queue; cancel or ignore).
+- Shorts search fixed (cc18f63): Shorts-only briefs search with `videoDuration=short`,
+  `search_plan@2` knows the format; the YouTube transport retries 429/5xx (5e07ae3).
+  `run_20261213_073945_c822dd` (done): 353 channels found, 43 checked, 16 other-language
+  dropped, **60 Shorts outliers** (was 36); DNA judged 24 of 60 transferable (the rest need
+  a presenter, or are Japan-culture / Indian-local / creator vlogs). 103 ideas (all real,
+  documented stories; fewer than the 300 asked, on purpose), 38 passed the gates, 30 ranked.
+  Top by score: Toyota's loom, "Just Do It" origin, Coca-Cola 5 cents for 70 years,
+  Coca-Cola's $1 bottling deal, Ford's failed company became Cadillac. The Thompson slate
+  explores, so it slated Taco Bell (0.565) instead of "Just Do It" (0.908) in the same
+  family: by design, but the ranked list is the better read.
 - Known weaknesses, not fixed yet:
   - survivors are cut to 30 by soft fails then overlap, so 211 gate-passing ideas were dropped on coarse overlap numbers;
   - pairwise gives each idea only 4 opponents, so many ideas end undefeated and BT can't separate them;
