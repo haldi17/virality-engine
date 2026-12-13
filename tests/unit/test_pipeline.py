@@ -280,6 +280,28 @@ def test_search_can_filter_to_short_videos(store):
     assert searches[0]["videoDuration"] == "short" and "videoDuration" not in searches[1]
 
 
+def test_http_transport_backs_off_on_rate_limit():
+    import httpx
+
+    from ve.connectors.youtube import HttpTransport, YouTubeError
+    replies = iter([429, 503, 200])
+
+    def handler(request):
+        code = next(replies)
+        return httpx.Response(code, json={"items": []} if code == 200 else
+                              {"error": {"errors": [{"reason": "rateLimitExceeded"}]}})
+    slept = []
+    t = HttpTransport("k", client=httpx.Client(transport=httpx.MockTransport(handler)),
+                      sleep=slept.append)
+    assert t.get("search", {}) == {"items": []}
+    assert slept == [2.0, 4.0]
+
+    t = HttpTransport("k", retries=1, sleep=slept.append, client=httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(403, json={"error": {"errors": [{"reason": "quotaExceeded"}]}}))))
+    with pytest.raises(YouTubeError, match="quotaExceeded"):
+        t.get("search", {})  # the daily quota is not retried
+
+
 def test_logline_gate():
     assert logline_gate("One clear sentence about a company.", 30)[0]
     assert not logline_gate("First. Second sentence here.", 30)[0]

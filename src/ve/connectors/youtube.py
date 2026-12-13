@@ -74,12 +74,26 @@ class Transport(Protocol):
 
 
 class HttpTransport:
-    def __init__(self, api_key: str, timeout: float = 30):
+    """429 (rate limit, a short-term speed limit, not the daily quota) and 5xx are retried
+    with back-off; everything else fails at once."""
+
+    def __init__(self, api_key: str, timeout: float = 30, retries: int = 4,
+                 backoff_s: float = 2.0, sleep=time.sleep, client: httpx.Client | None = None):
         self.api_key = api_key
-        self.client = httpx.Client(timeout=timeout)
+        self.client = client or httpx.Client(timeout=timeout)
+        self.retries, self.backoff_s, self.sleep = retries, backoff_s, sleep
 
     def get(self, endpoint: str, params: dict[str, Any]) -> dict[str, Any]:
-        r = self.client.get(f"{API}/{endpoint}", params={**params, "key": self.api_key})
+        for attempt in range(self.retries + 1):
+            r = self.client.get(f"{API}/{endpoint}", params={**params, "key": self.api_key})
+            if (r.status_code == 429 or r.status_code >= 500) and attempt < self.retries:
+                try:
+                    wait = float(r.headers.get("Retry-After", ""))
+                except ValueError:
+                    wait = self.backoff_s * 2 ** attempt
+                self.sleep(min(wait, 60))
+                continue
+            break
         if r.status_code != 200:
             try:
                 reason = r.json()["error"]["errors"][0]["reason"]
