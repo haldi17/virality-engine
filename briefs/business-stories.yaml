@@ -3,15 +3,15 @@ tenant_id: acc_owner
 topic: >-
   Stories of successful businesses: the strategy behind them and how they solved
   the hard problems on the way (turnarounds, clever moves, near-failures).
-goal: Grow a brand-new English YouTube channel with outlier videos.
+goal: Grow a brand-new English YouTube channel with outlier Shorts.
 audience: >-
   English-speaking viewers curious about business, entrepreneurs and people who like
   company stories; not finance professionals.
 language: en
-platforms: [yt_long]
+platforms: [yt_short]       # owner 2026-12-13: Shorts only for now
 existing_posts: 0            # new channel
 resources:
-  on_camera: unknown         # owner to confirm: faceless (voiceover + footage) or a presenter on camera
+  on_camera: "no, faceless: voiceover over footage, nobody on camera"   # owner 2026-12-13
   footage: stock and archive footage, screenshots, simple motion graphics
   editing: Kadre / normal editing tools
 notes: ""
