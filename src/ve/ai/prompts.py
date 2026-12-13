@@ -70,6 +70,8 @@ def load(prompt_id: str, prompt_dir: Path = PROMPT_DIR) -> Prompt:
     sections = {parts[i]: parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
     if "system" not in sections or "user" not in sections:
         raise PromptError(f"{path}: needs '# system' and '# user' sections")
+    if _SLOT.search(sections["system"]):
+        raise PromptError(f"{path}: {{{{var}}}} slots only work in '# user'; system text is sent as-is")
     schema = meta.get("output_schema")
     if isinstance(schema, str):
         schema = json.loads((ROOT / schema).read_text(encoding="utf-8"))

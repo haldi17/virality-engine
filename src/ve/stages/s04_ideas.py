@@ -46,7 +46,7 @@ def run(ctx: Ctx) -> StageResult:
         persona = ic.personas[t % len(ic.personas)]
         focus = [fam_ids[(t + k) % len(fam_ids)] for k in range(min(3, len(fam_ids)))] if fam_ids else []
         n = min(ic.per_task, ic.total_generated - t * ic.per_task)
-        reqs.append(ctx.ai.build("s04/ideas@1", task="s04.ideas", meta=ctx.meta(STAGE), values={
+        reqs.append(ctx.ai.build("s04/ideas@2", task="s04.ideas", meta=ctx.meta(STAGE), values={
             "persona": persona.replace("_", " "),
             "brief": json.dumps({k: brief.get(k) for k in ("topic", "goal", "audience", "language",
                                                            "platforms", "resources", "notes")},

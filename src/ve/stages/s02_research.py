@@ -114,7 +114,9 @@ def run(ctx: Ctx) -> StageResult:
             "YOUTUBE_API_KEY is not set: add it to the project's .env file (see README) and resume"])
 
     now = _now(ctx)
-    after = (now - dt.timedelta(days=r.lookback_years * 365)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # Day precision: the date is part of the YouTube cache key, so a clock to the second
+    # made every run miss the cache (spending quota) and break replays of earlier runs.
+    after = (now - dt.timedelta(days=r.lookback_years * 365)).strftime("%Y-%m-%dT00:00:00Z")
     lang = brief.get("language", "en")
     hits: Counter[str] = Counter()
     sample_titles: dict[str, list[str]] = {}
