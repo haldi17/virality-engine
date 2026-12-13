@@ -1,4 +1,4 @@
-# Shorts batch 2: business stories (draft 2)
+# Shorts batch 2: business stories (draft 2, scored)
 
 Three scripts for the top-ranked ideas of `run_20261213_073945_c822dd`. Faceless:
 voiceover over archive photos, stock footage and simple motion graphics. Timings assume
@@ -8,9 +8,9 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 
 | Script | Draft 1 | What held it back | Draft 2 |
 |---|---|---|---|
-| Toyota: the loom | 58 | the hook led with known trivia ("Toyota started with looms"); "paid for" overclaimed; the 1929 deal was told twice; Story sat right at the cap line | pending |
-| Ford: the company that became Cadillac | 56 (raw 71) | **−15: wrong order of events** (Leland was called in after Ford left, not before); a lull after the Cadillac reveal; no takeaway line | pending |
-| Coca-Cola: the $1 deal | 55 (cap) | Story capped: the lawyers unnamed, no scene; "America's" overstated ("most of"); the timeline jumped back (1928 → 1920); "most expensive" unsourced | pending |
+| Toyota: the loom | 58 | the hook led with known trivia ("Toyota started with looms"); "paid for" overclaimed; the 1929 deal was told twice; Story sat right at the cap line | 57.5: the date-first hook ("In 1929…") lost the brand until 0:05; obvious-answer ask; flat "one of the biggest" ending; whether Platt paid the full £100,000 is unresolved |
+| Ford: the company that became Cadillac | 56 (raw 71) | **−15: wrong order of events** (Leland was called in after Ford left, not before); a lull after the Cadillac reveal; no takeaway line | **66** (63.5 unrounded); then fixed "lost his own" (he was a partner who quit), explained the 1917 jump, ended on the Cadillac–Lincoln rivalry. Not re-scored. |
+| Coca-Cola: the $1 deal | 55 (cap) | Story capped: the lawyers unnamed, no scene; "America's" overstated ("most of"); the timeline jumped back (1928 → 1920); "most expensive" unsourced | 47.75 = raw 62.75 − 15 for a false line I added ("Coke only exists at soda fountains"; Biedenharn bottled it from 1894). Line fixed; the rest unchanged. |
 
 ---
 
@@ -81,7 +81,7 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 
 | Time | Shot | Spoken line | On-screen text | Sound |
 |---|---|---|---|---|
-| 0:00–0:04 | First frame: a Cadillac badge, Ford's portrait sliding out from behind it | Henry Ford lost his own car company. It became Cadillac. | THIS WAS FORD'S | Engine rev, cut |
+| 0:00–0:04 | First frame: a Cadillac badge, Ford's portrait sliding out from behind it | Henry Ford quit the company named after him. It became Cadillac. | THIS WAS FORD'S | Engine rev, cut |
 | 0:04–0:09 | Detroit, a small brick workshop | Detroit. His first car company has already failed. This is his second. | ATTEMPT #2 | Ticking |
 | 0:09–0:15 | Ford beside his race car | Ford keeps working on race cars. His investors want cars they can sell. | RACE CARS vs. SALES | Crowd roar, faint |
 | 0:15–0:20 | Ford's photo shrinking, a door closing | In 1902, he walks out. With his name and about nine hundred dollars. | $900 | Door slam |
@@ -89,10 +89,10 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 | 0:26–0:31 | Leland at the factory, an engine dropping into a car | Leland talks them out of selling. His engine goes into the car. | DON'T SELL | Rising strings |
 | 0:31–0:35 | Statue of Antoine de la Mothe Cadillac, then the badge | They name it after the man who founded Detroit: Cadillac. | CADILLAC | Badge "clink" |
 | 0:35–0:40 | Ford Motor Company sign, 1903; Ford and Leland side by side | Ford starts over, a third time. But the two Henrys aren't done. | NOT DONE | Beat, music holds |
-| 0:40–0:45 | Leland, older; a 1920s Lincoln; a falling chart | In 1917, Leland founds another company: Lincoln. By 1921, it's in trouble. | LINCOLN | Music thins |
+| 0:40–0:45 | Leland, older; a 1920s Lincoln; a falling chart | In 1917, Leland leaves Cadillac and founds Lincoln. By 1921, it's in trouble. | LINCOLN | Music thins |
 | 0:45–0:49 | A cheque, Ford's signature | In 1922, Ford buys it. | FORD BUYS LINCOLN | One hit |
 | 0:49–0:52 | Leland's photo, a door closing (echo of 0:15) | Within months, Leland is out. | LELAND: OUT | Door slam |
-| 0:52–0:58 | Split screen: Cadillac badge / Lincoln badge, swapping sides (loops) | Ford's factory became Leland's Cadillac. Then Leland's Lincoln became Ford's. | JUST BUSINESS? OR PERSONAL? | Engine rev |
+| 0:52–0:58 | Split screen: Cadillac badge / Lincoln badge facing off (loops) | A century later, Cadillac and Lincoln are still rivals. Both started with Leland. | JUST BUSINESS? OR PERSONAL? | Engine rev |
 
 **What changed from draft 1:**
 - **Fixed the order of events:** Ford walks out first (March 1902), then the investors bring in Leland (August 1902). Draft 1 implied Leland's appraisal pushed Ford out.
@@ -120,6 +120,9 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 - Ford Motor Company, 1903. ✔
 - Lincoln founded in 1917 (aircraft engines first, cars from about 1920); in financial trouble by 1921. ✔
 - Ford bought Lincoln on February 4, 1922; the Lelands were out by June 1922. ✔
+- The Lelands left Cadillac (owned by GM since 1909) in 1917 and founded Lincoln. ✔
+- Cadillac (GM) and Lincoln (Ford) are still rival US luxury brands. ✔
+- "Quit the company named after him": Ford was a partner and chief engineer, not the owner; he left after a dispute with a payout. ✔
 - **No source says Ford acted out of revenge.** The script asks a question and claims nothing; keep it that way in titles and hooks.
 
 ---
