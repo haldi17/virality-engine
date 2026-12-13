@@ -1,4 +1,4 @@
-# Status — read this first (updated 2026-12-12)
+# Status — read this first (updated 2026-12-13)
 
 For the next agent picking this up. Then read `docs/00-agent-brief.md` (the rules) and
 `docs/11-ai-backends.md` (how AI work is done here).
@@ -11,10 +11,10 @@ For the next agent picking this up. Then read `docs/00-agent-brief.md` (the rule
 | M0 skeleton: config, schemas, store, cost meter, statistics | done, tested (`reports/M0.md`) |
 | AI protocol: task queue + MCP server + web page + workers (subscription now, API backend written but off) | done, tested |
 | M2 part 1: ideas pipeline S0, S2–S7 + web page `/runs` with Pick / Reject / Rescue | built, tested **only on fakes** (fake YouTube, fake worker) |
-| First real run | **not started** — waiting for the owner's YouTube API key |
+| First real run | **done** 2026-12-13: `run_20261213_070232_7b5e5b` (see below); slate not yet reviewed by the owner |
 | M1 lab, S1 baselines, S8 pick → next stages, S9+ (make, ship, learn), Instagram | not started |
 
-Tests: `.venv/Scripts/python.exe -m pytest -q` → 48 passed. Lint: `ruff check src tests` clean.
+Tests: `.venv/Scripts/python.exe -m pytest -q` → 58 passed, 1 xfailed (retired `s04/ideas@1`). Lint: `ruff check src tests` clean.
 
 ## The first real case
 
@@ -22,14 +22,28 @@ The owner wants a **new English YouTube channel telling stories of successful bu
 their strategy and how they solved hard problems**. Brief: `briefs/business-stories.yaml`.
 The owner asked to use this system for it rather than brainstorm by hand.
 
-Open questions for the owner (ask, don't guess):
-1. **On camera or faceless?** The owner wrote "no faceless", which can be read either way.
-   The brief has `resources.on_camera: unknown`; the feasibility gate needs it.
-2. **Long videos, Shorts, or both?** The brief has `platforms: [yt_long]` for now.
-3. **The YouTube Data API key**: the owner was given the steps (Cloud project → enable
-   YouTube Data API v3 → API key restricted to that API) and will put
-   `YOUTUBE_API_KEY=...` in `.env` at the repo root (git-ignored). **Never search the
-   owner's files for keys**; ask.
+Owner's answers (2026-12-13): **faceless**, **Shorts only** for now (in the brief).
+The YouTube key is in `.env` (git-ignored). **Never search the owner's files for keys**; ask.
+
+### First real run: what happened (2026-12-13)
+
+- `run_20261213_063304_fcfd59` (default config): only 2 of 290 ideas survived the gates,
+  because `kill.audience_overlap_min: 0.80` clashes with the prompt's definition ("share
+  of the target audience who would want this video"): honest scores were 0.4–0.75.
+  **Owner decision needed**: lower the threshold or redefine the field (see below).
+- `run_20261213_070232_7b5e5b` = the same brief with `-s kill.audience_overlap_min=0.5`.
+  It replayed S0–S6 from cache: `run.resume(..., services={"now": 2026-12-13T11:33:21Z})`
+  was needed because of the clock bug below (now fixed).
+- Fixed after the run (3dd638c): `{{persona}}` was never rendered (it sat in system
+  text), so the 300 ideas had no personas; now `s04/ideas@2`. `publishedAfter` was to the
+  second and part of the YouTube cache key, so runs never replayed and wasted quota.
+- Known weaknesses, not fixed yet:
+  - research outliers skew to Indian Hinglish founder-story Shorts, with tiny medians (multiples up to 981×);
+  - some outliers are sponsored (#ad) or need footage a faceless channel can't get (TV clips, interviews);
+  - survivors are cut to 30 by soft fails then overlap, so 211 gate-passing ideas were dropped on coarse overlap numbers;
+  - pairwise gives each idea only 4 opponents, so many ideas end undefeated and BT can't separate them;
+  - the 3 judges and all 300 ideas came from one worker, so the ensemble isn't independent;
+  - one-per-family forces weak ideas into the slate (e.g. the only `hidden_trick_everyday` survivor).
 
 ## How to do the first real run
 
@@ -49,7 +63,8 @@ the killed reasons make sense? Report rough edges honestly.
 
 ## Next tasks, in order
 
-1. **First real run** (above), then fix what it shows (prompts are `@1`: a wording change
+1. **Owner reviews the slate** on `/runs`; decide the overlap threshold; then fix the
+   known weaknesses above (prompts are `@1`: a wording change
    means a new `@2` file, never editing a version in place).
 2. **S8 human pick**: labels are saved (`records` kind `label`), but nothing consumes them
    yet. Picks should become the input of S9+; rejects/rescues become training signal.
