@@ -37,9 +37,16 @@ The YouTube key is in `.env` (git-ignored). **Never search the owner's files for
 - Fixed after the run (3dd638c): `{{persona}}` was never rendered (it sat in system
   text), so the 300 ideas had no personas; now `s04/ideas@2`. `publishedAfter` was to the
   second and part of the YouTube cache key, so runs never replayed and wasted quota.
+- Research fixed (6c9536a): spoken-language match, creator-declared paid promotions skipped,
+  DNA `transferable` judged against the brief's resources. (Correction: the Hindi channels'
+  medians were not tiny, 29k–125k; their hits were real, just for another audience.)
+  Test run `run_20261213_071547_8017b4` (paused at S3 DNA): 20 other-language channels
+  dropped; **only 36 outliers left, many off-topic** (Japan culture, Indian politics,
+  Jensen Huang interviews). The big English business channels (Company Man, Business
+  Casual, ColdFusion, Modern MBA) post too few Shorts for a median, so they give nothing.
+  Next: Shorts-specific search (e.g. "business story #shorts"), more niche channels, maybe
+  a Shorts-from-long-channels fallback.
 - Known weaknesses, not fixed yet:
-  - research outliers skew to Indian Hinglish founder-story Shorts, with tiny medians (multiples up to 981×);
-  - some outliers are sponsored (#ad) or need footage a faceless channel can't get (TV clips, interviews);
   - survivors are cut to 30 by soft fails then overlap, so 211 gate-passing ideas were dropped on coarse overlap numbers;
   - pairwise gives each idea only 4 opponents, so many ideas end undefeated and BT can't separate them;
   - the 3 judges and all 300 ideas came from one worker, so the ensemble isn't independent;
@@ -60,6 +67,9 @@ tasks + 30 gate tasks + ~150 pairwise tasks across 3 judges, so the ranking roun
 long one. Watch the result like an editor before showing the owner: do the outliers look
 like real business-story hits, are the top 5 concrete and different from each other, do
 the killed reasons make sense? Report rough edges honestly.
+
+Scripts: `content/business-stories/shorts-batch-1.md`: 5 Shorts scripts, fact-checked
+with sources, scored by blind judges (viral-score skill).
 
 ## Next tasks, in order
 
