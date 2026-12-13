@@ -139,7 +139,7 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 | 0:00–0:04 | First frame: a dollar slides under a glass Coke bottle; "NO END DATE" stamps across the frame | Coca-Cola sold most of America's bottling rights for one dollar. | $1 · NO END DATE | Bottle cap pop, stamp |
 | 0:04–0:07 | The dollar stays on the desk, nobody picks it up | And nobody ever collected the dollar. | NEVER PAID | Silence |
 | 0:07–0:14 | Archive: Cuba, 1898, soldiers; bottled drinks on a cart | 1898. A Chattanooga lawyer, Benjamin Thomas, is in Cuba with the army. He sees drinks sold in bottles. | CUBA, 1898 | Street noise |
-| 0:14–0:19 | 1890s drugstore soda fountain | Back home, Coke only exists at soda fountains. He wants it in bottles. | ONLY AT FOUNTAINS | Fizz, old piano |
+| 0:14–0:19 | 1890s drugstore soda fountain | Back home, Coke is a fountain drink. He wants it in bottles. | A FOUNTAIN DRINK | Fizz, old piano |
 | 0:19–0:25 | Two men outside an office door; Candler's portrait | With his partner Joseph Whitehead, he goes to Coke's owner, Asa Candler. | ASA CANDLER | Footsteps |
 | 0:25–0:30 | Candler shrugs (graphic), signs | Candler reportedly sees bottles as a sideshow. He signs. | A SIDESHOW? | Pen scratch |
 | 0:30–0:33 | The contract, a red circle on a blank line | The contract has no end date. | NO END DATE | Single low note |
@@ -168,6 +168,7 @@ about 2.5 spoken words a second. Every claim is checked against the sources at t
 **FACT CHECK**
 - 1899: Thomas and Whitehead got bottling rights to most of the US from Asa Candler for $1. ✔ (Coca-Cola's history; Tennessee Encyclopedia; the Georgia Encyclopedia says all of the US except Mississippi)
 - The dollar was never collected: Wikipedia and Coca-Cola United. **Find one more independent source before filming** (e.g. Pendergrast, *For God, Country and Coca-Cola*); if not found, change 0:04–0:07 to "And the dollar? Reportedly never collected." and the last line to match.
+- "Coke is a fountain drink": NOT "only" at fountains; Joseph Biedenharn had bottled it in Vicksburg, Mississippi since 1894 (why Mississippi was outside the 1899 grant). A draft-2 judge caught "only exists at soda fountains" as false (−15); fixed.
 - Thomas was in Cuba during the Spanish-American War and saw a bottled drink (sources differ on which one). ✔ The script names no drink.
 - "Candler reportedly sees bottles as a sideshow": his motive is speculation in the sources; keep "reportedly".
 - No end date; fixed syrup price. ✔ (Young & Levy; NPR Planet Money)
