@@ -61,7 +61,9 @@ dedupe:
   saturation_check: true
 
 kill:
-  audience_overlap_min: 0.80       # below -> experiment slot or killed
+  audience_overlap_min: 0.50       # below -> experiment slot or killed. Owner 2026-12-13: was 0.80
+                                   # (Galloway rule of thumb); judges score "share of audience who
+                                   # would want it" far lower, so 0.80 killed 288 of 290 ideas
   gates:
     logline_one_line: hard
     glance_one_second: hard

@@ -30,7 +30,7 @@ The YouTube key is in `.env` (git-ignored). **Never search the owner's files for
 - `run_20261213_063304_fcfd59` (default config): only 2 of 290 ideas survived the gates,
   because `kill.audience_overlap_min: 0.80` clashes with the prompt's definition ("share
   of the target audience who would want this video"): honest scores were 0.4–0.75.
-  **Owner decision needed**: lower the threshold or redefine the field (see below).
+  Owner decided 2026-12-13: default is now 0.50.
 - `run_20261213_070232_7b5e5b` = the same brief with `-s kill.audience_overlap_min=0.5`.
   It replayed S0–S6 from cache: `run.resume(..., services={"now": 2026-12-13T11:33:21Z})`
   was needed because of the clock bug below (now fixed).
@@ -63,7 +63,7 @@ the killed reasons make sense? Report rough edges honestly.
 
 ## Next tasks, in order
 
-1. **Owner reviews the slate** on `/runs`; decide the overlap threshold; then fix the
+1. **Owner reviews the slate** on `/runs`; then fix the
    known weaknesses above (prompts are `@1`: a wording change
    means a new `@2` file, never editing a version in place).
 2. **S8 human pick**: labels are saved (`records` kind `label`), but nothing consumes them

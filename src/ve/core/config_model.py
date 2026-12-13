@@ -131,7 +131,7 @@ class Gates(Strict):
 
 
 class KillCfg(Strict):
-    audience_overlap_min: float = Field(0.80, ge=0, le=1)
+    audience_overlap_min: float = Field(0.50, ge=0, le=1)
     gates: Gates = Gates()
     soft_penalty: float = Field(0.15, ge=0, le=1)
     survivors: int = Field(30, ge=1)

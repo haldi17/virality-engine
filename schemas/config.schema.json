@@ -574,7 +574,7 @@
       "additionalProperties": false,
       "properties": {
         "audience_overlap_min": {
-          "default": 0.8,
+          "default": 0.5,
           "maximum": 1,
           "minimum": 0,
           "title": "Audience Overlap Min",
@@ -1472,7 +1472,7 @@
     "kill": {
       "$ref": "#/$defs/KillCfg",
       "default": {
-        "audience_overlap_min": 0.8,
+        "audience_overlap_min": 0.5,
         "gates": {
           "feasible_with_resources": "hard",
           "glance_one_second": "hard",
