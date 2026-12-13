@@ -107,11 +107,16 @@ class YouTube:
         return data
 
     def search_videos(self, query: str, published_after: str, max_results: int = 25,
-                      order: str = "viewCount", language: str = "en") -> list[tuple[str, str]]:
-        """(video_id, channel_id) pairs."""
-        data = self._get("search", {"part": "snippet", "q": query, "type": "video",
-                                    "order": order, "publishedAfter": published_after,
-                                    "relevanceLanguage": language, "maxResults": max_results})
+                      order: str = "viewCount", language: str = "en",
+                      duration: str | None = None) -> list[tuple[str, str]]:
+        """(video_id, channel_id) pairs. duration: YouTube's videoDuration filter
+        ("short" = under 4 minutes, which covers every Short), or None for any length."""
+        params: dict[str, Any] = {"part": "snippet", "q": query, "type": "video", "order": order,
+                                  "publishedAfter": published_after,
+                                  "relevanceLanguage": language, "maxResults": max_results}
+        if duration:
+            params["videoDuration"] = duration
+        data = self._get("search", params)
         return [(i["id"]["videoId"], i["snippet"]["channelId"]) for i in data.get("items", [])
                 if i.get("id", {}).get("videoId")]
 

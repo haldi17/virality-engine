@@ -33,9 +33,11 @@ class FakeTransport:
 
     def __init__(self):
         self.calls = []
+        self.params = []
 
     def get(self, endpoint, params):
         self.calls.append(endpoint)
+        self.params.append((endpoint, dict(params)))
         if endpoint == "search" and params["type"] == "video":
             return {"items": [{"id": {"videoId": f"s_{c}_{i}"}, "snippet": {"channelId": c}}
                               for i, c in enumerate(CHANNELS) if c != "UCmaster1"]}
@@ -182,6 +184,8 @@ def test_full_run_waits_on_the_queue_then_finishes(small_cfg, store):
     assert res["stats"]["channels_kept"] == {"niche": 3, "adjacent": 1, "master": 1}
     assert all(o["channel_id"] != "UCoff1" for o in res["outliers"])  # off-topic never read
     assert res["stats"]["channels_other_language"] == 1
+    # a long-video brief searches every length; only Shorts-only briefs filter to short videos
+    assert all("videoDuration" not in p for e, p in yt_transport.params if e == "search")
     assert all(o["channel_id"] != "UChindi1" for o in res["outliers"])
     assert "UCniche1_v0" not in {o["video_id"] for o in res["outliers"]}  # paid promotion
     assert any(o["channel_id"] == "UCadj1" for o in res["outliers"])
@@ -265,6 +269,15 @@ def test_language_and_paid_promotion_filters(cfg):
     assert find_outliers(base + [v(99, 9000, lang="hi")], {"yt_long"}, cfg, NOW, "en") == []
     assert [o["video_id"] for o in find_outliers(base + [v(99, 9000, lang="en-US")],
                                                  {"yt_long"}, cfg, NOW, "en")] == ["v99"]
+
+
+def test_search_can_filter_to_short_videos(store):
+    t = FakeTransport()
+    yt = YouTube(t, store, "acc_test")
+    yt.search_videos("genius marketing move", "2024-12-13T00:00:00Z", 5, duration="short")
+    yt.search_videos("genius marketing move", "2024-12-13T00:00:00Z", 5)
+    searches = [p for e, p in t.params if e == "search"]
+    assert searches[0]["videoDuration"] == "short" and "videoDuration" not in searches[1]
 
 
 def test_logline_gate():

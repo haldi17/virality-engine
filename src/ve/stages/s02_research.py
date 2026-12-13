@@ -110,8 +110,13 @@ def run(ctx: Ctx) -> StageResult:
     r = ctx.cfg.research
     n_masters = r.channels.masters
     n_niche_q = max(1, round(r.search_queries * 0.7))
-    plan_req = ctx.ai.build("s02/search_plan@1", task="s02.plan", meta=ctx.meta(STAGE), values={
-        "brief": _brief_text(brief), "n_niche": n_niche_q, "n_adjacent": r.search_queries - n_niche_q,
+    formats = set(brief["platforms"]) & {"yt_long", "yt_short"}
+    shorts_only = formats == {"yt_short"}
+    plan_req = ctx.ai.build("s02/search_plan@2", task="s02.plan", meta=ctx.meta(STAGE), values={
+        "brief": _brief_text(brief),
+        "format": ("YouTube Shorts only" if shorts_only else
+                   "long YouTube videos" if formats == {"yt_long"} else "long videos and Shorts"),
+        "n_niche": n_niche_q, "n_adjacent": r.search_queries - n_niche_q,
         "n_masters": n_masters, "n_known": r.channels.niche,
     })
     asked = ask_all(ctx, [plan_req], STAGE)
@@ -137,7 +142,8 @@ def run(ctx: Ctx) -> StageResult:
     try:
         queries = [("niche", q) for q in plan["niche_queries"]] + [("adjacent", q) for q in plan["adjacent_queries"]]
         for kind, q in queries[: r.search_queries]:
-            for vid, ch in yt.search_videos(q, after, r.results_per_query, language=lang):
+            for vid, ch in yt.search_videos(q, after, r.results_per_query, language=lang,
+                                            duration="short" if shorts_only else None):
                 hits[ch] += 1
                 origin.setdefault(ch, kind)
         for name in plan["master_channel_names"][:n_masters]:
@@ -186,7 +192,6 @@ def run(ctx: Ctx) -> StageResult:
         if v in keep and len(keep[v]) < getattr(r.channels, v + ("s" if v == "master" else "")):
             keep[v].append(c.channel_id)
 
-    formats = set(brief["platforms"]) & {"yt_long", "yt_short"}
     outliers: list[dict[str, Any]] = []
     videos_read = 0
     by_id = {c.channel_id: c for c in channels}

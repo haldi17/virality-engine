@@ -32,7 +32,9 @@ the registry (`docs/06-ai-layer.md`).
   channel, similar topic by embedding, < median). Instagram via Business Discovery; flag
   `possibly_paid` when the account runs ads or view spikes look boosted (view_count includes
   paid).
-  YouTube: with `match_language`, channels whose recent videos are mostly spoken in another
+  YouTube: for a Shorts-only brief, the search plan (`search_plan@2`) writes Shorts-style
+  queries and names channels that post Shorts, and searches use `videoDuration=short`.
+  With `match_language`, channels whose recent videos are mostly spoken in another
   language are dropped before the relevance filter, and other-language videos are left out
   of medians; with `skip_paid_promotion`, creator-declared paid promotions can't be
   outliers or twins (they still count toward the median).
